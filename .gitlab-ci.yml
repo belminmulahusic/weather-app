@@ -13,16 +13,30 @@ lint:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-sonarqube-check:
+stages:
+  - lint
+  - sonarqube
+
+lint:
+  stage: lint
+  tags:
+    - nodejs
+  script:
+    - cd frontend && npm ci && npm run lint
+    - cd ../backend && npm ci && npm run lint
+    - cd ../collector-service && npm ci && npm run lint
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+ssonarqube-check:
   stage: sonarqube
   tags:
     - sonarqube
   script:
-    - cd backend
-    - sonar-scanner
+    - cd backend/src
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-    SONAR_HOST_URL: "https://scm.thm.de/sonar"
-    SONAR_LOGIN: "${SONAR_TOKEN}"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+
