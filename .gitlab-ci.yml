@@ -4,7 +4,8 @@ stages:
 
 lint:
   stage: lint
-  image: npm
+  tags:
+    - nodejs
   script:
     - cd frontend && npm ci && npm run lint
     - cd ../backend && npm ci && npm run lint
@@ -14,9 +15,8 @@ lint:
 
 sonarqube-check:
   stage: sonarqube
-  image:
-    name: sonarsource/sonar-scanner-cli:latest
-    entrypoint: [""]
+  tags:
+    - sonarqube
   script:
     - cd backend
     - sonar-scanner
@@ -26,5 +26,3 @@ sonarqube-check:
     SONAR_LOGIN: "${SONAR_TOKEN}"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-
-#hoffentlich funktioniert es jetzt
