@@ -16,7 +16,7 @@ lint:
 sonarqube-check:
   stage: sonarqube
   tags:
-    - sonarqube-mittelops
+    - sonarqube
   script:
     - cd backend
     - sonar-scanner
