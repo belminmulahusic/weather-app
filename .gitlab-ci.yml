@@ -4,7 +4,7 @@ stages:
 
 lint:
   stage: lint
-  image: nodejs
+  image: npm
   script:
     - cd frontend && npm ci && npm run lint
     - cd ../backend && npm ci && npm run lint
