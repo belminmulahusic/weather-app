@@ -26,3 +26,5 @@ sonarqube-check:
     SONAR_LOGIN: "${SONAR_TOKEN}"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+
+#hoffentlich funktioniert es jetzt
