@@ -1,0 +1,6 @@
+projectKey=wetterapp-backend
+serverUrl=https://scm.thm.de/sonar
+serverVersion=8.9.6.50800
+dashboardUrl=https://scm.thm.de/sonar/dashboard?id=wetterapp-backend
+ceTaskId=AZcM4UXqEnYmhiLDjlUy
+ceTaskUrl=https://scm.thm.de/sonar/api/ce/task?id=AZcM4UXqEnYmhiLDjlUy
