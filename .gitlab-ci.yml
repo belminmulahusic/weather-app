@@ -11,7 +11,8 @@ lint:
     - cd ../backend && npm ci && npm run lint
     - cd ../collector-service && npm ci && npm run lint
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
 
 ssonarqube-check:
   stage: sonarqube
@@ -23,5 +24,6 @@ ssonarqube-check:
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
 
