@@ -10,8 +10,8 @@ lint:
     - cd frontend && npm ci && npm run lint
     - cd ../backend && npm ci && npm run lint
     - cd ../collector-service && npm ci && npm run lint
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+  #rules:
+  #  - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 
 ssonarqube-check:
@@ -23,7 +23,7 @@ ssonarqube-check:
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+  #rules:
+  #  - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 
