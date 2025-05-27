@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WeatherTile from '$lib/components/WeatherTile.svelte';
 </script>
 
 <div
@@ -7,5 +8,7 @@
 	<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 	<div
 		class="flex max-h-[800px] w-full max-w-6xl flex-col space-y-4 overflow-y-auto rounded-2xl bg-[#386fa4] p-8 shadow-2xl"
-	></div>
+	>
+		<WeatherTile city="Gießen" temperature="14" isFav={true} />
+	</div>
 </div>
