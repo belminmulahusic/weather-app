@@ -3,13 +3,13 @@ stages:
   - sonarqube
 
 #lint:
-  stage: lint
-  tags:
-    - nodejs
-  script:
-    - cd frontend && npm ci && npm run lint
-    - cd ../backend && npm ci && npm run lint
-    - cd ../collector-service && npm ci && npm run lint
+  #stage: lint
+  #tags:
+  #  - nodejs
+  #script:
+  #  - cd frontend && npm ci && npm run lint
+  #  - cd ../backend && npm ci && npm run lint
+  #  - cd ../collector-service && npm ci && npm run lint
 
 sonarqube-backend:
   stage: sonarqube
