@@ -18,6 +18,7 @@
 	};
 
 	$: description_src = iconMap[descr];
+	$: favIcon = isFav? "./icons/heart.png" : "./icons/white_heart.png";
 </script>
 
 <div
@@ -28,28 +29,36 @@
 		<div class="absolute top-2 right-24 left-2 truncate text-2xl font-bold text-white">{city}</div>
 		<div class="absolute bottom-2 left-2 text-xl font-bold text-white">{temperature} °C</div>
 
-		<span
-			role="button"
-			tabindex="0"
+		<button
 			on:click={toggleFav}
-			on:keypress={(e) => e.key === 'Enter' && toggleFav()}
-			class="absolute top-2 right-2 cursor-pointer rounded bg-transparent text-2xl transition-colors
-             duration-400 ease-in-out select-none hover:scale-110"
-			class:text-red-400={isFav}
-			class:text-white={!isFav}
+			class="absolute top-2 right-2 h-6 w-6 cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110 select-none bg-transparent border-none p-0"
 		>
-			♥
-		</span>
+	<img
+		src="./icons/white_heart.png"
+		alt=""
+		class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+		style="opacity: {isFav ? 0 : 1}"
+		draggable="false"
+	/>
+	<img
+		src="./icons/heart.png"
+		alt=""
+		class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+		style="opacity: {isFav ? 1 : 0}"
+		draggable="false"
+	/>
+		</button>
 
-		<span
-			role="button"
-			tabindex="0"
-			class="absolute top-2 right-8 cursor-pointer rounded bg-transparent py-1 pr-1
-         text-xl text-white transition-colors duration-400
-         ease-in-out select-none hover:scale-110 hover:text-red-400"
+		<button
+			class="absolute top-2 right-8 h-6 w-6 cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110 select-none bg-transparent border-none p-0"
 		>
-			✖
-		</span>
+			<img
+				src="./icons/delete.png"
+				alt="Stadt entfernen"
+				class="h-full w-full"
+				draggable="false"
+			/>
+		</button>
 
 		<img
 			src={description_src}
