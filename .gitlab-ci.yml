@@ -25,7 +25,7 @@ sonarqube-backend:
       echo "SONAR_PROJECT_KEY_BACKEND: $SONAR_PROJECT_KEY_BACKEND"
       i=1
       while [ $i -le 30 ]; do
-        APIRESPONSE=$(curl -s -u "$SONAR_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY_BACKEND")
+        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY_FRONTEND")
         echo "APIRESPONSE: $APIRESPONSE"
         STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
         echo "SonarQube Quality Gate Status: $STATUS"
@@ -49,7 +49,6 @@ sonarqube-backend:
       done
       echo "Timeout: No Quality Gate status received!"
       exit 1
-
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
 
