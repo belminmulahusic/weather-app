@@ -11,3 +11,4 @@ app.get('/ping', (req, res) => {
 app.listen(3001, () => console.log('Backend läuft auf Port 3001'));
 console.log("test")
 hsdha
+fehler
