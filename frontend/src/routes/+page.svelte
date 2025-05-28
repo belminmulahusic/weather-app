@@ -6,7 +6,6 @@
 <div
 	class="flex min-h-screen flex-col items-center justify-center bg-[#133c55] px-4 py-6 text-white"
 >
-
 	<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 	<NavBar />
 	<div

@@ -1,33 +1,28 @@
 <script lang="ts">
-    let showFav = false;
+	let showFav = false;
 
-
-    function showFavourites() {
-        showFav = !showFav;
-    };
+	function showFavourites() {
+		showFav = !showFav;
+	}
 </script>
 
-
 <div
-	class="flex max-h-[800px] w-fit max-w-6xl flex-col rounded-2xl bg-[#4f8fb9] p-2 shadow-2xl mb-3"
+	class="mb-3 flex max-h-[800px] w-fit max-w-6xl flex-col rounded-2xl bg-[#4f8fb9] p-2 shadow-2xl"
 >
+	<div class="flex w-full max-w-6xl justify-center space-x-4">
+		<button
+			class="rounded-xl bg-green-500 px-4 py-2 font-semibold text-white shadow-lg transition duration-300 ease-in-out hover:bg-green-600"
+			>Add New Place
+		</button>
 
-    <div class="flex justify-center space-x-4 w-full max-w-6xl">
-      <button
-        class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-xl font-semibold shadow-lg transition duration-300 ease-in-out"
-
-      >Add New Place
-      </button>
-
-<button
-	on:click={showFavourites}
-	class="px-4 py-2 rounded-xl font-semibold transition-all duration-200 flex items-center space-x-2"
-	class:bg-red-700={showFav}
-	class:bg-red-400={!showFav}
-	class:shadow-inner={showFav}
-	class:shadow-lg={!showFav}
-	class:translate-y-[1px]={showFav}
->Favourites</button>
-    </div>
-
+		<button
+			on:click={showFavourites}
+			class="flex items-center space-x-2 rounded-xl px-4 py-2 font-semibold transition-all duration-200"
+			class:bg-red-700={showFav}
+			class:bg-red-400={!showFav}
+			class:shadow-inner={showFav}
+			class:shadow-lg={!showFav}
+			class:translate-y-[1px]={showFav}>Favourites</button
+		>
+	</div>
 </div>
