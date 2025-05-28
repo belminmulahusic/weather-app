@@ -22,10 +22,10 @@ sonarqube-backend:
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN || true
     - |
       echo "SONAR_HOST_URL: $SONAR_HOST_URL"
-      echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
+      echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY_BACKEND"
       i=1
       while [ $i -le 30 ]; do
-            APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY")
+            APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY_BACKEND")
         echo "APIRESPONSE: $APIRESPONSE"
         STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
         echo "SonarQube Quality Gate Status: $STATUS"
