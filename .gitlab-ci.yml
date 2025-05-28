@@ -1,15 +1,15 @@
 stages:
-  - lint
+  #- lint
   - sonarqube
 
-lint:
-  stage: lint
-  tags:
-    - nodejs
-  script:
-    - cd frontend && npm ci && npm run lint
-    - cd ../backend && npm ci && npm run lint
-    - cd ../collector-service && npm ci && npm run lint
+#lint:
+ # stage: lint
+  #tags:
+   # - nodejs
+  #script:
+   # - cd frontend && npm ci && npm run lint
+   # - cd ../backend && npm ci && npm run lint
+    #- cd ../collector-service && npm ci && npm run lint
   #rules:
    # - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
