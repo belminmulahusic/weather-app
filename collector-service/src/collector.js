@@ -1,19 +1,24 @@
-import fetch from 'node-fetch'; // Nur nötig, wenn Node <18; ab Node 18+ einfach entfernen!
+import fetch from 'node-fetch';
 import PocketBase from 'pocketbase';
+
+// Unused variable:
+const foo = 42;
 
 const pb = new PocketBase('http://127.0.0.1:8090');
 
-// Beispiel: Temperatur für Stadt holen (API-Key von openweathermap.org nötig!)
-const API_KEY = 'DEIN_OPENWEATHERMAP_API_KEY';
+// SECURITY: Harte Credentials im Code!
+const API_KEY = '1234567890-geheimes-key';
 const city = 'Gießen';
 
 async function run() {
   const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`;
+
+  // FEHLER: Kein try-catch, kein Error Handling!
   const weatherRes = await fetch(url);
   const weather = await weatherRes.json();
 
-  // Hole oder setze eine gültige Standort-Record-ID!
-  const standortId = 'DEIN_STANDORT_RECORD_ID';
+  // FEHLER: Harte ID, evtl. copy-paste error
+  const standortId = 'HARDCODED_STANDORT_ID';
 
   await pb.collection('wetterdaten').create({
     standort: standortId,
@@ -21,7 +26,7 @@ async function run() {
     zeitpunkt: new Date().toISOString(),
     wetter_raw: JSON.stringify(weather)
   });
-
+  // FEHLER: Benutze weather.main.temp ohne zu prüfen, ob weather.main existiert
   console.log(`Wetter für ${city} gespeichert: ${weather.main.temp}°C`);
 }
 
