@@ -10,8 +10,6 @@ lint:
     - cd frontend && npm ci && npm run lint
     - cd ../backend && npm ci && npm run lint
     - cd ../collector-service && npm ci && npm run lint
-  #rules:
-   # - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 sonarqube-check:
   stage: sonarqube
@@ -22,26 +20,34 @@ sonarqube-check:
     - apk add --no-cache jq
     - cd backend/src
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN
-    - >
-      sh -c '
-      echo "CHECK: Quality Gate Bash-Block wird ausgeführt!";
-      STATUS="";
-      i=1;
+    - |
+      echo "SONAR_HOST_URL: $SONAR_HOST_URL"
+      echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
+      i=1
       while [ $i -le 30 ]; do
-        STATUS=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY" | jq -r ".projectStatus.status");
-        echo "SonarQube Quality Gate Status: $STATUS";
-        if [ "$STATUS" = "OK" ]; then exit 0;
-        elif [ "$STATUS" = "ERROR" ]; then echo "Quality Gate failed! Pipeline wird gestoppt."; exit 1;
-        else echo "Quality Gate Status: $STATUS (Versuch $i von 30). Warte 10 Sekunden..."; sleep 10;
-        fi;
-        i=$((i + 1));
-      done;
-      echo "Timeout: Kein abschließendes Quality Gate Ergebnis erhalten!";
-      exit 1;
-      '
+        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY")
+        echo "APIRESPONSE: $APIRESPONSE"
+        STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
+        echo "SonarQube Quality Gate Status: $STATUS"
+        if [ "$STATUS" = "OK" ]; then
+          echo "Quality Gate PASSED"
+          exit 0
+        elif [ "$STATUS" = "ERROR" ]; then
+          echo "Quality Gate FAILED"
+          exit 1
+        elif [ "$STATUS" = "WARN" ]; then
+          echo "Quality Gate WARNING"
+          exit 1
+        elif [ "$STATUS" = "NONE" ]; then
+          echo "No Quality Gate set"
+          exit 1
+        else
+          echo "Status: $STATUS (Try $i of 30). Waiting 10 seconds..."
+          sleep 10
+        fi
+        i=$((i + 1))
+      done
+      echo "Timeout: No Quality Gate status received!"
+      exit 1
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-
-  #rules:
-  #  - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-
