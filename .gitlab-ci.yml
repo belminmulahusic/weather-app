@@ -25,7 +25,6 @@ sonarqube-check:
     - |
       echo "CHECK: Quality Gate Bash-Block wird ausgeführt!"
       STATUS=""
-      echo "CHECK: Quality Gate Bash-Block wird ausgeführt!"
       i=1
       while [ $i -le 30 ]; do
         STATUS=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY" | jq -r '.projectStatus.status')
@@ -45,6 +44,7 @@ sonarqube-check:
       exit 1
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+
   #rules:
   #  - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
