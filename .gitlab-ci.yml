@@ -18,7 +18,7 @@ sonarqube-backend:
   image: sonarsource/sonar-scanner-cli:4
   script:
     - apk add --no-cache jq
-    - cd backend/src
+    - cd backend
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN || true
     - |
       i=1
