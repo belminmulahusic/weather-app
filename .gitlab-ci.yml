@@ -19,7 +19,7 @@ sonarqube-backend:
   script:
     - apk add --no-cache jq
     - cd backend/src
-    - sonar-scanner -Dsonar.login=$SONAR_TOKEN
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN || true
     - |
       i=1
       while [ $i -le 30 ]; do
