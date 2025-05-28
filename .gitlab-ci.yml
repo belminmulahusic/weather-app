@@ -20,34 +20,36 @@ sonarqube-backend:
     - apk add --no-cache jq
     - cd backend
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN || true
-    #- |
-    #  i=1
-    #  while [ $i -le 30 ]; do
-    #    echo "Querying SonarQube Quality Gate for key: $SONAR_PROJECT_KEY_BACKEND"
-    #    APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY_BACKEND")
-    #    echo "APIRESPONSE: $APIRESPONSE"
-    #    STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
-    #    echo "SonarQube Quality Gate Status: $STATUS"
-    #    if [ "$STATUS" = "OK" ]; then
-    #      echo "Quality Gate PASSED"
-    #      exit 0
-    #    elif [ "$STATUS" = "ERROR" ]; then
-    #      echo "Quality Gate FAILED"
-    #      exit 1
-    #    elif [ "$STATUS" = "WARN" ]; then
-    #      echo "Quality Gate WARNING"
-    #      exit 1
-    #    elif [ "$STATUS" = "NONE" ]; then
-    #      echo "No Quality Gate set"
-    #      exit 1
-    #    else
-    #      echo "Status: $STATUS (Try $i of 30). Waiting 10 seconds..."
-    #      sleep 10
-    #    fi
-    #    i=$((i + 1))
-    #  done
-    #  echo "Timeout: No Quality Gate status received!"
-    #  exit 1
+    - |
+      echo "SONAR_HOST_URL: $SONAR_HOST_URL"
+      echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
+      i=1
+      while [ $i -le 30 ]; do
+            APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY")
+        echo "APIRESPONSE: $APIRESPONSE"
+        STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
+        echo "SonarQube Quality Gate Status: $STATUS"
+        if [ "$STATUS" = "OK" ]; then
+          echo "Quality Gate PASSED"
+          exit 0
+        elif [ "$STATUS" = "ERROR" ]; then
+          echo "Quality Gate FAILED"
+          exit 1
+        elif [ "$STATUS" = "WARN" ]; then
+          echo "Quality Gate WARNING"
+          exit 1
+        elif [ "$STATUS" = "NONE" ]; then
+          echo "No Quality Gate set"
+          exit 1
+        else
+          echo "Status: $STATUS (Try $i of 30). Waiting 10 seconds..."
+          sleep 10
+        fi
+        i=$((i + 1))
+      done
+      echo "Timeout: No Quality Gate status received!"
+      exit 1
+
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
 
