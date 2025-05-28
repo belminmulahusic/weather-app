@@ -19,7 +19,7 @@ sonarqube-backend:
   script:
     - apk add --no-cache jq
     - cd backend
-    - sonar-scanner -Dsonar.login=$SONAR_TOKEN || true
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN
     - |
       echo "SONAR_HOST_URL: $SONAR_HOST_URL"
       echo "SONAR_PROJECT_KEY_BACKEND: $SONAR_PROJECT_KEY_BACKEND"
