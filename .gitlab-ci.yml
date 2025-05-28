@@ -19,8 +19,8 @@ sonarqube-backend:
   script:
     - apk add --no-cache jq git wget
     - cd /tmp
-    - wget https://unofficial-builds.nodejs.org/download/release/v14.21.3/node-v14.21.3-linux-x64.tar.gz
-    - tar -xzf node-v14.21.3-linux-x64.tar.gz
+    - wget https://nodejs.org/dist/v14.21.3/node-v14.21.3-linux-x64.tar.xz
+    - tar -xf node-v14.21.3-linux-x64.tar.xz
     - export PATH="/tmp/node-v14.21.3-linux-x64/bin:$PATH"
     - node --version
     - cd $CI_PROJECT_DIR/backend/src
