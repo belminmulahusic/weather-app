@@ -17,13 +17,53 @@
 		isRegistering = !isRegistering;
 	}
 
-	function register() {
-		goto('/');
+	async function register() {
+		try {
+			const res = await fetch('http://localhost:3001/register', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ username, email, password })
+			});
+
+			if (!res.ok) {
+				const error = await res.text();
+				console.log('Register failed: ' + error);
+				return;
+			}
+
+			const data = await res.json();
+			localStorage.setItem('pb_token', data.token);
+			goto('/');
+		} catch (err) {
+			console.log('Register error: ' + err);
+		}
 	}
 
-	function login() {
-		localStorage.setItem('pb_token', 'test');
-		goto('/');
+	async function login() {
+		try {
+			// for testing purposes
+			const res = await fetch('http://localhost:3001/login', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ email, password })
+			});
+
+			if (!res.ok) {
+				const error = await res.text();
+				console.log('Login failed: ' + error);
+				return;
+			}
+
+			const data = await res.json();
+			localStorage.setItem('pb_token', data.token);
+			goto('/');
+		} catch (err) {
+			console.log('Login error: ' + err);
+		}
 	}
 </script>
 
