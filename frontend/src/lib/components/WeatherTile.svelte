@@ -1,0 +1,64 @@
+<script lang="ts">
+	export let city: string;
+	export let temperature: string;
+	export let isFav: boolean;
+	export let descr: string;
+
+	function toggleFav() {
+		isFav = !isFav;
+	}
+
+	const iconMap: Record<string, string> = {
+		sunny: './icons/sunny.png',
+		cloudy: './icons/cloudy.png',
+		rainy: './icons/rainy.png',
+
+		sunny_cloudy: './icons/sunny_cloudy.png',
+		snowing: './icons/snowing.png'
+	};
+
+	$: description_src = iconMap[descr];
+</script>
+
+<div
+	class="col-span-1 h-[120px] w-full min-w-[250px] transform rounded-lg bg-[#81a4cd] p-1 text-black
+         shadow-md transition-transform duration-300 ease-in-out hover:scale-105"
+>
+	<div class="relative h-full w-full">
+		<div class="absolute top-2 right-24 left-2 truncate text-2xl font-bold text-white">{city}</div>
+		<div class="absolute bottom-2 left-2 text-xl font-bold text-white">{temperature} °C</div>
+
+		<button
+			on:click={toggleFav}
+			class="absolute top-2 right-2 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
+		>
+			<img
+				src="./icons/white_heart.png"
+				alt=""
+				class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+				style="opacity: {isFav ? 0 : 1}"
+				draggable="false"
+			/>
+			<img
+				src="./icons/heart.png"
+				alt=""
+				class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+				style="opacity: {isFav ? 1 : 0}"
+				draggable="false"
+			/>
+		</button>
+
+		<button
+			class="absolute top-2 right-8 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
+		>
+			<img src="./icons/delete.png" alt="Stadt entfernen" class="h-full w-full" draggable="false" />
+		</button>
+
+		<img
+			src={description_src}
+			alt={descr + ' icon'}
+			class="absolute right-2 bottom-2 h-12 w-12"
+			draggable="false"
+		/>
+	</div>
+</div>
