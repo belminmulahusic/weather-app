@@ -6,7 +6,9 @@
 		showFav = !showFav;
 	}
 
-	function addNewCity() {
+	function addNewCity() {}
+
+	function logout() {
 		localStorage.removeItem('pb_token');
 		goto('/login');
 	}
@@ -25,11 +27,19 @@
 		<button
 			on:click={showFavourites}
 			class="flex items-center space-x-2 rounded-xl px-4 py-2 font-semibold transition-all duration-200"
+			class:hover:none={showFav}
+			class:hover:bg-red-500={!showFav}
 			class:bg-red-700={showFav}
 			class:bg-red-400={!showFav}
 			class:shadow-inner={showFav}
 			class:shadow-lg={!showFav}
 			class:translate-y-[1px]={showFav}>Favourites</button
+		>
+
+		<button
+			on:click={logout}
+			class="flex items-center space-x-2 rounded-xl bg-[#e1d700] px-4 py-2 font-semibold transition-all duration-200 hover:bg-[#bcb400]"
+			>Logout</button
 		>
 	</div>
 </div>

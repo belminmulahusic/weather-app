@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	let isRegistering = false;
 	let username: string;
 	let password: string;
 	let email: string;
+
+	onMount(() => {
+		const token = localStorage.getItem('pb_token');
+		if (token) {
+			goto('/');
+		}
+	});
 
 	function toggleRegister() {
 		isRegistering = !isRegistering;
