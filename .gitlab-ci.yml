@@ -21,7 +21,7 @@ sonarqube-check:
     - cd backend/src
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN
      # Quality Gate prüfen:
-    - >
+    - |
       STATUS=""
       for i in {1..30}; do
         STATUS=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY" | jq -r '.projectStatus.status')
