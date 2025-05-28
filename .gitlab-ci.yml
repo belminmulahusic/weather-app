@@ -12,6 +12,8 @@ stages:
   #  - cd ../collector-service && npm ci && npm run lint
 
 sonarqube-backend:
+  variables:
+    SONAR_PROJECT_KEY: wetterapp-backend
   stage: sonarqube
   tags:
     - sonarqube
@@ -51,6 +53,8 @@ sonarqube-backend:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
 
 sonarqube-frontend:
+  variables:
+    SONAR_PROJECT_KEY: wetterapp-frontend
   stage: sonarqube
   tags:
     - sonarqube
@@ -62,7 +66,7 @@ sonarqube-frontend:
     - |
       i=1
       while [ $i -le 30 ]; do
-        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=wetterapp-frontend")
+        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY")
         echo "APIRESPONSE: $APIRESPONSE"
         STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
         echo "SonarQube Quality Gate Status: $STATUS"
@@ -90,6 +94,8 @@ sonarqube-frontend:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
 
 sonarqube-collector:
+  variables:
+    SONAR_PROJECT_KEY: wetterapp-collector
   stage: sonarqube
   tags:
     - sonarqube
@@ -101,7 +107,7 @@ sonarqube-collector:
     - |
       i=1
       while [ $i -le 30 ]; do
-        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=wetterapp-collector")
+        APIRESPONSE=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY")
         echo "APIRESPONSE: $APIRESPONSE"
         STATUS=$(echo "$APIRESPONSE" | jq -r '.projectStatus.status')
         echo "SonarQube Quality Gate Status: $STATUS"
