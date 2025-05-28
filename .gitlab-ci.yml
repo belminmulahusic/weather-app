@@ -20,6 +20,24 @@ sonarqube-check:
   script:
     - cd backend/src
     - sonar-scanner -Dsonar.login=$SONAR_TOKEN
+     # Quality Gate prüfen:
+    - >
+      STATUS=""
+      for i in {1..30}; do
+        STATUS=$(curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY" | jq -r '.projectStatus.status')
+        echo "SonarQube Quality Gate Status: $STATUS"
+        if [[ "$STATUS" == "OK" ]]; then
+          exit 0
+        elif [[ "$STATUS" == "ERROR" ]]; then
+          echo "Quality Gate failed! Pipeline wird gestoppt."
+          exit 1
+        else
+          echo "Quality Gate Status: $STATUS (Versuch $i von 30). Warte 10 Sekunden..."
+          sleep 10
+        fi
+      done
+      echo "Timeout: Kein abschließendes Quality Gate Ergebnis erhalten!"
+      exit 1
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   #rules:
