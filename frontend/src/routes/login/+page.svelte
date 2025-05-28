@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
 	let isRegistering = false;
 	let username: string;
 	let password: string;
@@ -8,9 +9,14 @@
 		isRegistering = !isRegistering;
 	}
 
-	function register() {}
+	function register() {
+        goto('/');
+    }
 
-	function login() {}
+	function login() {
+        localStorage.setItem('pb_token', "test");
+        goto('/');
+    }
 </script>
 
 <div
@@ -20,7 +26,7 @@
 	<div class="mx-auto max-w-md rounded-xl bg-[#386fa4] p-6 text-white shadow-lg">
 		{#if isRegistering}
 			<h2 class="mb-4 text-2xl font-bold">Register</h2>
-			<form>
+			<form on:submit|preventDefault={register}>
 				<input
 					type="text"
 					bind:value={username}
@@ -43,7 +49,6 @@
 					required
 				/>
 				<button
-					on:submit={register}
 					type="submit"
 					class="w-full rounded-md bg-[#1ABB60FF] py-2 font-semibold transition hover:bg-[#0FA24FFF]"
 				>
@@ -52,7 +57,7 @@
 			</form>
 		{:else}
 			<h2 class="mb-4 text-2xl font-bold">Login</h2>
-			<form>
+			<form on:submit|preventDefault={login}>
 				<input
 					type="email"
 					bind:value={email}
@@ -68,7 +73,6 @@
 					required
 				/>
 				<button
-					on:submit={login}
 					type="submit"
 					class="w-full rounded-md bg-[#1ABB60FF] py-2 font-semibold transition hover:bg-[#0FA24FFF]"
 				>
