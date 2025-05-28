@@ -16,12 +16,10 @@ sonarqube-backend:
   tags:
     - sonarqube
   image: sonarsource/sonar-scanner-cli:4
-  variables:
-    SONAR_PROJECT_KEY: wetterapp-backend
   script:
     - apk add --no-cache jq
     - cd backend/src
-    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=$SONAR_PROJECT_KEY
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=wetterapp-backend
     - |
       echo "SONAR_HOST_URL: $SONAR_HOST_URL"
       echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
@@ -59,12 +57,10 @@ sonarqube-frontend:
   tags:
     - sonarqube
   image: sonarsource/sonar-scanner-cli:4
-  variables:
-    SONAR_PROJECT_KEY: wetterapp-frontend
   script:
     - apk add --no-cache jq
     - cd frontend
-    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=$SONAR_PROJECT_KEY
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=wetterapp-frontend
     - |
       echo "SONAR_HOST_URL: $SONAR_HOST_URL"
       echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
@@ -102,12 +98,10 @@ sonarqube-collector:
   tags:
     - sonarqube
   image: sonarsource/sonar-scanner-cli:4
-  variables:
-    SONAR_PROJECT_KEY: wetterapp-collector
   script:
     - apk add --no-cache jq
     - cd collector-service
-    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=$SONAR_PROJECT_KEY
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN -Dsonar.projectKey=wetterapp-collector
     - |
       echo "SONAR_HOST_URL: $SONAR_HOST_URL"
       echo "SONAR_PROJECT_KEY: $SONAR_PROJECT_KEY"
