@@ -2,7 +2,7 @@ stages:
   #- lint
   - sonarqube
 
-lint:
+#lint:
   stage: lint
   tags:
     - nodejs
