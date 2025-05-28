@@ -18,7 +18,6 @@
 	};
 
 	$: description_src = iconMap[descr];
-	$: favIcon = isFav? "./icons/heart.png" : "./icons/white_heart.png";
 </script>
 
 <div
@@ -31,33 +30,28 @@
 
 		<button
 			on:click={toggleFav}
-			class="absolute top-2 right-2 h-6 w-6 cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110 select-none bg-transparent border-none p-0"
+			class="absolute top-2 right-2 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
 		>
-	<img
-		src="./icons/white_heart.png"
-		alt=""
-		class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
-		style="opacity: {isFav ? 0 : 1}"
-		draggable="false"
-	/>
-	<img
-		src="./icons/heart.png"
-		alt=""
-		class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
-		style="opacity: {isFav ? 1 : 0}"
-		draggable="false"
-	/>
+			<img
+				src="./icons/white_heart.png"
+				alt=""
+				class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+				style="opacity: {isFav ? 0 : 1}"
+				draggable="false"
+			/>
+			<img
+				src="./icons/heart.png"
+				alt=""
+				class="absolute top-0 left-0 h-full w-full transition-opacity duration-300"
+				style="opacity: {isFav ? 1 : 0}"
+				draggable="false"
+			/>
 		</button>
 
 		<button
-			class="absolute top-2 right-8 h-6 w-6 cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110 select-none bg-transparent border-none p-0"
+			class="absolute top-2 right-8 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
 		>
-			<img
-				src="./icons/delete.png"
-				alt="Stadt entfernen"
-				class="h-full w-full"
-				draggable="false"
-			/>
+			<img src="./icons/delete.png" alt="Stadt entfernen" class="h-full w-full" draggable="false" />
 		</button>
 
 		<img
