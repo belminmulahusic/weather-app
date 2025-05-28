@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	let isRegistering = false;
 	let username: string;
 	let password: string;
@@ -10,13 +10,13 @@
 	}
 
 	function register() {
-        goto('/');
-    }
+		goto('/');
+	}
 
 	function login() {
-        localStorage.setItem('pb_token', "test");
-        goto('/');
-    }
+		localStorage.setItem('pb_token', 'test');
+		goto('/');
+	}
 </script>
 
 <div
