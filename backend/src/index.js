@@ -69,7 +69,6 @@ async function loginUser(email, password) {
 app.post('/add', async (req, res) => { //zu homepage hinzufügen
   let {token, name} = req.body;
   const user = await getUser(token);
-
   const existingCities = user.homepage || [];
   const entry = await getCityData(name);
 
@@ -78,11 +77,11 @@ app.post('/add', async (req, res) => { //zu homepage hinzufügen
   }
 
   if (!existingCities.includes(entry.id)) {
-  existingCities.push(entry.id);
+    existingCities.push(entry.id);
   }
 
   await pb.collection('users').update(user.id, {homepage: existingCities});
-  res.status(200);
+  return res.status(200).json({});
 });
 
 app.post('/getlist', async (req, res) => {
@@ -160,11 +159,9 @@ app.post('/search', async (req, res) => {
 app.post('/update', async (req, res) =>{
   const {cities} = req.body;
   const {token} = req.body;
-  
   const user = await getUser(token);
-
   let homepage = [];
-  const favorite = user.favorite || [];
+  let favorite = [];
   for (const entry of cities.locations) {
       const cityEntry = await pb.collection('cities').getFirstListItem(`name = "${entry.name}"`);
 
@@ -174,10 +171,8 @@ app.post('/update', async (req, res) =>{
         favorite.push(cityEntry.id);
       }
   }
-
   await pb.collection('users').update(user.id, {homepage});
   await pb.collection('users').update(user.id, {favorite});
-
   res.sendStatus(200);
 });
 

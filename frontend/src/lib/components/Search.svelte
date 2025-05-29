@@ -6,7 +6,7 @@
 	let resultCity = { name: '', temperature: 0, description: '' };
 
 	export let cancelSearch: () => void;
-	export let updateAdd: () => void;
+	export let updateList: () => void;
 
 	function searchCity() {
 		handleSearch(newCity);
@@ -24,7 +24,6 @@
 			if (!token) {
 				throw new Error('Kein pb_token im localStorage gefunden');
 			}
-
 			await fetch('http://localhost:3001/add', {
 				method: 'POST',
 				headers: {
@@ -32,6 +31,7 @@
 				},
 				body: JSON.stringify({ token, name: resultCity.name })
 			});
+			updateList();
 			resetSearch();
 			cancelSearch();
 		} catch (error) {
@@ -57,7 +57,6 @@
 			if (!response.ok) {
 				throw new Error(`Server error: ${response.status}`);
 			}
-			console.log(response);
 			const result = await response.json();
 			resultCity = result;
 		} catch (error) {
@@ -123,7 +122,6 @@
 				<button
 					on:click={() => {
 						addCity();
-						updateAdd();
 					}}
 					class="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
 				>

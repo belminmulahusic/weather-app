@@ -24,7 +24,6 @@
 
 	function deleteCity(name: string) {
 		cities.locations = cities.locations.filter((loc) => loc.name !== name);
-		console.log(cities);
 	}
 
 	function toggleCityFav(name: string) {
@@ -37,26 +36,23 @@
 			}
 			return loc;
 		});
-		console.log(cities);
 	}
 
 	async function saveList() {
-		console.log('Saved list (mockup)');
 		try {
+			const token = localStorage.getItem('pb_token');
 			const response = await fetch('http://localhost:3001/update', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify(cities)
+				body: JSON.stringify({ cities, token })
 			});
 
 			if (!response.ok) {
 				throw new Error(`Server error: ${response.status}`);
 			}
-
-			const data = await response.json();
-			console.log('Liste erfolgreich gespeichert:', data);
+			updateList();
 		} catch (error) {
 			console.error('Fehler beim Speichern der Liste:', error);
 		}
@@ -82,10 +78,7 @@
 			}
 
 			const newCities = await response.json();
-
 			cities = newCities;
-
-			console.log('Liste erfolgreich geladen:', cities);
 		} catch (error) {
 			console.error('Fehler beim Laden der Liste:', error);
 		}
@@ -94,24 +87,22 @@
 	function cancelSearch() {
 		showSearch = false;
 	}
-
-	function updateAdd() {
-		saveList();
-		updateList();
-	}
 </script>
 
 <div
 	class="flex min-h-screen flex-col items-center justify-center bg-[#133c55] px-4 py-6 text-white"
 >
 	{#if showSearch}
-		<Search {cancelSearch} {updateAdd} />
+		<Search {cancelSearch} {updateList} />
 	{:else}
 		<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 
 		<NavBar
 			onToggleFav={() => (showFav = !showFav)}
-			onAdd={() => (showSearch = !showSearch)}
+			onAdd={() => {
+				showSearch = !showSearch;
+				saveList();
+			}}
 			onSave={saveList}
 		/>
 		<div
