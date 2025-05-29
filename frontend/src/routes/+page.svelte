@@ -6,7 +6,7 @@
 	import Search from '$lib/components/Search.svelte';
 	let showFav: boolean = false;
 	let showSearch: boolean = false;
-	let backendReady: boolean = false;
+	let backendReady: boolean = true;
 
 	let cities = {
 		locations: [...mockup_data.locations]
