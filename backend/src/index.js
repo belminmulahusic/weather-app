@@ -13,7 +13,7 @@ const pb = new PocketBase('http://localhost:8090');
 async function getUser(token) {
     pb.authStore.save(token);
     if (!pb.authStore.isValid) {
-        console.log("token is not valid");
+        console.log('token is not valid');
         return null; 
     }
     const user = await pb.collection('users').authRefresh();
@@ -23,13 +23,12 @@ async function getUser(token) {
 async function getUserLocations(token) {
     const user = await getUser(token);
     if (!user) {
-        return { error: "Invalid token or user not found" };
+        return { error: 'Invalid token or user not found"' };
     }
     const cityIds = user.homepage || [];
     const favorite = user.favorite || [];
 
     const filter = cityIds.map(id => `id = "${id}"`).join(' || ');
-    const fuck = await pb.collection('cities').getFullList();
 
     const cities = await pb.collection('cities').getFullList(200, {filter});
 
@@ -61,12 +60,10 @@ async function loginUser(email, password) {
 //API endpoints
 
 app.post('/getlist', async (req, res) => {
-  console.log("HHHHHHHHHHHHHHHHHHHHHHHHHHHH");
-  console.log("token "+ req.body);
   const { token } = req.body;
 
   if (!token) {
-    return res.status(401).json({ error: "Kein Token vorhanden" });
+    return res.status(401).json({ error: 'Kein Token vorhanden' });
   }  
 
   const list = await getUserLocations(token);
