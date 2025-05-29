@@ -159,6 +159,7 @@ app.post('/search', async (req, res) => {
 
 app.post('/update', async (req, res) =>{
   const {cities} = req.body;
+  const {token} = req.body;
   
   const user = await getUser(token);
 
