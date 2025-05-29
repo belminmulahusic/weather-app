@@ -7,6 +7,24 @@
 	let cities = {
 		locations: [...mockup_data.locations]
 	};
+
+	function deleteCity(name: string) {
+		cities.locations = cities.locations.filter((loc) => loc.name !== name);
+		console.log(cities);
+	}
+
+	function toggleCityFav(name: string) {
+		cities.locations = cities.locations.map((loc) => {
+			if (loc.name === name) {
+				return {
+					...loc,
+					isFavorite: !loc.isFavorite
+				};
+			}
+			return loc;
+		});
+		console.log(cities);
+	}
 </script>
 
 <div
@@ -24,6 +42,8 @@
 					temperature={location.temperature}
 					isFav={location.isFavorite}
 					descr={location.weather_description}
+					onDelete={deleteCity}
+					onFav={toggleCityFav}
 				/>
 			{/each}
 		</div>
