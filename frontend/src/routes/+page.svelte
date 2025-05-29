@@ -25,13 +25,35 @@
 		});
 		console.log(cities);
 	}
+
+	async function saveList() {
+		console.log('Saved list (mockup)');
+		try {
+			const response = await fetch('http://localhost:3001/update', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify(cities)
+			});
+
+			if (!response.ok) {
+				throw new Error(`Server error: ${response.status}`);
+			}
+
+			const data = await response.json();
+			console.log('Liste erfolgreich gespeichert:', data);
+		} catch (error) {
+			console.error('Fehler beim Speichern der Liste:', error);
+		}
+	}
 </script>
 
 <div
 	class="flex min-h-screen flex-col items-center justify-center bg-[#133c55] px-4 py-6 text-white"
 >
 	<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
-	<NavBar onToggleFav={() => (showFav = !showFav)} />
+	<NavBar onToggleFav={() => (showFav = !showFav)} onSave={saveList} />
 	<div
 		class="flex max-h-[800px] w-full max-w-6xl flex-col space-y-4 overflow-y-auto rounded-2xl bg-[#386fa4] p-8 shadow-2xl"
 	>
