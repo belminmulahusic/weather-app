@@ -1,6 +1,6 @@
 <script lang="ts">
 	export let city: string;
-	export let temperature: string;
+	export let temperature: number;
 	export let isFav: boolean;
 	export let descr: string;
 

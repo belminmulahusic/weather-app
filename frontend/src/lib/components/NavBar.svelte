@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	let showFav = false;
-
-	function showFavourites() {
-		showFav = !showFav;
-	}
-
-	function addNewCity() {}
+	export let showFav = false;
+	export let onToggleFav: () => void;
 
 	function logout() {
 		localStorage.removeItem('pb_token');
@@ -19,13 +14,15 @@
 >
 	<div class="flex w-full max-w-6xl justify-center space-x-4">
 		<button
-			on:click={addNewCity}
 			class="rounded-xl bg-green-500 px-4 py-2 font-semibold text-white shadow-lg transition duration-300 ease-in-out hover:bg-green-600"
 			>Add New Place
 		</button>
 
 		<button
-			on:click={showFavourites}
+			on:click={() => {
+				onToggleFav();
+				showFav = !showFav;
+			}}
 			class="flex items-center space-x-2 rounded-xl px-4 py-2 font-semibold transition-all duration-200"
 			class:hover:none={showFav}
 			class:hover:bg-red-500={!showFav}
