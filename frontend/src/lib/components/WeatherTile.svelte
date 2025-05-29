@@ -1,12 +1,11 @@
 <script lang="ts">
 	export let city: string;
-	export let temperature: string;
+	export let temperature: number;
 	export let isFav: boolean;
 	export let descr: string;
 
-	function toggleFav() {
-		isFav = !isFav;
-	}
+	export let onDelete: (name: string) => void;
+	export let onFav: (name: string) => void;
 
 	const iconMap: Record<string, string> = {
 		sunny: './icons/sunny.png',
@@ -29,7 +28,7 @@
 		<div class="absolute bottom-2 left-2 text-xl font-bold text-white">{temperature} °C</div>
 
 		<button
-			on:click={toggleFav}
+			on:click={() => onFav(city)}
 			class="absolute top-2 right-2 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
 		>
 			<img
@@ -49,6 +48,7 @@
 		</button>
 
 		<button
+			on:click={() => onDelete(city)}
 			class="absolute top-2 right-8 h-6 w-6 cursor-pointer border-none bg-transparent p-0 transition-transform duration-300 ease-in-out select-none hover:scale-110"
 		>
 			<img src="./icons/delete.png" alt="Stadt entfernen" class="h-full w-full" draggable="false" />

@@ -1,0 +1,64 @@
+{
+	"locations": [
+		{
+			"name": "Berlin",
+			"temperature": 18,
+			"weather_description": "sunny",
+			"isFavorite": true
+		},
+		{
+			"name": "Hamburg",
+			"temperature": 14,
+			"weather_description": "rainy",
+			"isFavorite": false
+		},
+		{
+			"name": "München",
+			"temperature": 20,
+			"weather_description": "sunny_cloudy",
+			"isFavorite": true
+		},
+		{
+			"name": "Köln",
+			"temperature": 17,
+			"weather_description": "cloudy",
+			"isFavorite": false
+		},
+		{
+			"name": "Frankfurt",
+			"temperature": 19,
+			"weather_description": "sunny",
+			"isFavorite": true
+		},
+		{
+			"name": "Dresden",
+			"temperature": 15,
+			"weather_description": "rainy",
+			"isFavorite": false
+		},
+		{
+			"name": "Stuttgart",
+			"temperature": 16,
+			"weather_description": "sunny",
+			"isFavorite": false
+		},
+		{
+			"name": "Leipzig",
+			"temperature": 18,
+			"weather_description": "sunny_cloudy",
+			"isFavorite": true
+		},
+		{
+			"name": "Bremen",
+			"temperature": 13,
+			"weather_description": "rainy",
+			"isFavorite": false
+		},
+		{
+			"name": "Nürnberg",
+			"temperature": 17,
+			"weather_description": "cloudy",
+			"isFavorite": true
+		}
+	]
+}
