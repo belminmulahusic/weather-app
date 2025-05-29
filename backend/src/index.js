@@ -3,6 +3,9 @@ import PocketBase from 'pocketbase';
 import cors from 'cors';
 
 const app = express();
+app.disable('x-powered-by');
+
+
 app.use(express.json());
 app.use(cors());app.use(cors());
 
