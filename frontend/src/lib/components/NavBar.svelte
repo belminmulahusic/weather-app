@@ -3,6 +3,7 @@
 	export let showFav = false;
 	export let onToggleFav: () => void;
 	export let onSave: () => void;
+	export let onAdd: () => void;
 
 	function logout() {
 		localStorage.removeItem('pb_token');
@@ -15,6 +16,7 @@
 >
 	<div class="flex w-full max-w-6xl justify-center space-x-4">
 		<button
+			on:click={onAdd}
 			class="rounded-xl bg-green-500 px-4 py-2 font-semibold text-white shadow-lg transition duration-300 ease-in-out hover:bg-green-600"
 			>Add New Place
 		</button>
