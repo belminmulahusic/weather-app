@@ -1,34 +1,62 @@
+// collector.js
+// Holt Wetterdaten für eine Stadt von OpenWeatherMap und sendet sie an die Verwaltungskomponente
+
 import fetch from 'node-fetch';
-import PocketBase from 'pocketbase';
 
-// Unused variable:
-const foo = 42;
+// Stadtname MUSS übergeben werden (kein Default!)
+const city = process.argv[2] || process.env.CITY;
+const standortId = process.argv[3] || process.env.STANDORT_ID; // z.B. interne DB-ID oder frei gewählt
+const apiKey = process.env.OPENWEATHER_API_KEY; // Dein OpenWeatherMap-API-Key (Pflicht!)
+const verwaltungURL = process.env.VERWALTUNG_URL || 'http://localhost:3001'; // Standard: Verwaltung läuft lokal auf 3001
 
-const pb = new PocketBase('http://127.0.0.1:8090');
-
-// SECURITY: Harte Credentials im Code!
-const API_KEY = '1234567890-geheimes-key';
-const city = 'Gießen';
-
-async function run() {
-  const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`;
-
-  // FEHLER: Kein try-catch, kein Error Handling!
-  const weatherRes = await fetch(url);
-  const weather = await weatherRes.json();
-
-  // FEHLER: Harte ID, evtl. copy-paste error
-  const standortId = 'HARDCODED_STANDORT_ID';
-
-  await pb.collection('wetterdaten').create({
-    standort: standortId,
-    temperatur: weather.main.temp,
-    zeitpunkt: new Date().toISOString(),
-    wetter_raw: JSON.stringify(weather)
-  });
-  // FEHLER: Benutze weather.main.temp ohne zu prüfen, ob weather.main existiert
-  console.log(`Wetter für ${city} gespeichert: ${weather.main.temp}°C`);
+// Prüfung auf Pflicht-Parameter
+if (!city) {
+  console.error('ERROR: Bitte Stadtname als Argument oder Umgebungsvariable CITY übergeben!');
+  process.exit(1);
+}
+if (!standortId) {
+  console.error('ERROR: Bitte standortId als Argument oder Umgebungsvariable STANDORT_ID übergeben!');
+  process.exit(1);
+}
+if (!apiKey) {
+  console.error('ERROR: OPENWEATHER_API_KEY fehlt! Bitte in .env setzen.');
+  process.exit(1);
 }
 
-run();
-eval('console.log("Hello World")');
+// Funktion holt Wetterdaten von OpenWeatherMap und sendet sie an die Verwaltungskomponente
+async function fetchAndSendWeather() {
+  try {
+    // Baue API-URL für OpenWeatherMap
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
+    // Wetterdaten abrufen
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Fehler beim Abrufen: ${response.statusText}`);
+    const weather = await response.json();
+    if (!weather.main) throw new Error('Wetterdaten unvollständig!');
+
+    // Wetterdaten-Objekt für Verwaltungskomponente vorbereiten
+    const wetterdaten = {
+      standort: standortId,
+      temperatur: weather.main.temp,
+      zeitpunkt: new Date().toISOString(),
+      wetter_raw: JSON.stringify(weather)
+    };
+
+    // Per POST an die Verwaltungskomponente schicken
+    const result = await fetch(`${verwaltungURL}/wetterdaten`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(wetterdaten)
+    });
+
+    if (!result.ok) throw new Error(`Verwaltungskomponente: ${result.statusText}`);
+    console.log(`[${new Date().toISOString()}] ${city}: ${weather.main.temp}°C an Verwaltung gesendet`);
+  } catch (e) {
+    console.error('Collector Error:', e.message);
+  }
+}
+
+// Alle 5 Minuten (300.000 ms) aufrufen
+setInterval(fetchAndSendWeather, 5 * 60 * 1000);
+// Beim Start sofort einmal ausführen
+fetchAndSendWeather();
