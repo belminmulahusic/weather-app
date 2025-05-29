@@ -2,14 +2,20 @@
 	import { onMount } from 'svelte';
 	import NavBar from '$lib/components/NavBar.svelte';
 	import WeatherTile from '$lib/components/WeatherTile.svelte';
-	import mockup_data from '../lib/mockup_data.json';
 	import Search from '$lib/components/Search.svelte';
 	let showFav: boolean = false;
 	let showSearch: boolean = false;
 	let backendReady: boolean = true;
 
-	let cities = {
-		locations: [...mockup_data.locations]
+	type Location = {
+		name: string;
+		temperature: number;
+		isFavorite: boolean;
+		description: string;
+	};
+
+	let cities: { locations: Location[] } = {
+		locations: []
 	};
 
 	onMount(() => {
@@ -117,7 +123,7 @@
 						city={location.name}
 						temperature={location.temperature}
 						isFav={location.isFavorite}
-						descr={location.weather_description}
+						descr={location.description}
 						onDelete={deleteCity}
 						onFav={toggleCityFav}
 					/>
