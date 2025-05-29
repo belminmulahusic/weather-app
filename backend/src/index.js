@@ -13,8 +13,7 @@ const pb = new PocketBase('http://localhost:8090');
 
 
 async function getCityData(city) {
-  const record = await pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
-  return record;
+  return await pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
 }
 
 async function getUser(token) {
@@ -43,7 +42,7 @@ async function getUserLocations(token) {
 
       const cities = await pb.collection('cities').getFullList(200, {filter});
 
-      const locationsJson = {
+      return {
           locations: cities.map(city => ({
               name: city.name,
               temperature: city.temperature,
@@ -51,7 +50,6 @@ async function getUserLocations(token) {
               isFavorite: favorite.includes(city.id)
           }))
       };
-      return locationsJson;
   }
 }
 
