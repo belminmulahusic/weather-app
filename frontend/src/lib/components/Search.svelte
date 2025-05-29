@@ -13,6 +13,7 @@
 	};
 
 	export let cancelSearch: () => void;
+	export let updateAdd: () => void;
 
 	function searchCity() {
 		handleSearch(newCity);
@@ -127,7 +128,10 @@
 				</button>
 
 				<button
-					on:click={addCity}
+					on:click={() => {
+						addCity();
+						updateAdd();
+					}}
 					class="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
 				>
 					Add

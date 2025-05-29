@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import NavBar from '$lib/components/NavBar.svelte';
 	import WeatherTile from '$lib/components/WeatherTile.svelte';
 	import mockup_data from '../lib/mockup_data.json';
 	import Search from '$lib/components/Search.svelte';
 	let showFav: boolean = false;
 	let showSearch: boolean = false;
+	let backendReady: boolean = false;
 
 	let cities = {
 		locations: [...mockup_data.locations]
 	};
+
+	onMount(() => {
+		if (backendReady) updateList();
+	});
 
 	function deleteCity(name: string) {
 		cities.locations = cities.locations.filter((loc) => loc.name !== name);
@@ -50,8 +56,42 @@
 		}
 	}
 
+	async function updateList() {
+		try {
+			const token = localStorage.getItem('pb_token');
+			if (!token) {
+				throw new Error('Kein pb_token im localStorage gefunden');
+			}
+
+			const response = await fetch('http://localhost:3001/getlist', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ token })
+			});
+
+			if (!response.ok) {
+				throw new Error(`Server error: ${response.status}`);
+			}
+
+			const newCities = await response.json();
+
+			cities = newCities;
+
+			console.log('Liste erfolgreich geladen:', cities);
+		} catch (error) {
+			console.error('Fehler beim Laden der Liste:', error);
+		}
+	}
+
 	function cancelSearch() {
 		showSearch = false;
+	}
+
+	function updateAdd() {
+		saveList();
+		updateList();
 	}
 </script>
 
@@ -59,7 +99,7 @@
 	class="flex min-h-screen flex-col items-center justify-center bg-[#133c55] px-4 py-6 text-white"
 >
 	{#if showSearch}
-		<Search {cancelSearch} />
+		<Search {cancelSearch} {updateAdd} />
 	{:else}
 		<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 
