@@ -17,7 +17,6 @@ export default [
         clearTimeout: true     // <---- optional
       }
     },
-    env: { node: true },
     rules: {
       semi: ['error', 'always'],
       quotes: ['error', 'single'],
