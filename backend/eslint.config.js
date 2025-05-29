@@ -10,7 +10,11 @@ export default [
         process: true,
         __dirname: true,
         __filename: true,
-        require: true      // nur falls du require irgendwo verwendest
+        require: true,      // nur falls du require irgendwo verwendest
+        setInterval: true,     // <---- HIER HINZUFÜGEN!
+        setTimeout: true,      // <---- optional, auch sehr sinnvoll
+        clearInterval: true,   // <---- optional
+        clearTimeout: true     // <---- optional
       }
     },
     rules: {
