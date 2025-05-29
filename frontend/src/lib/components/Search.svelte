@@ -3,14 +3,7 @@
 
 	let newCity: string;
 	let showResult: boolean = false;
-	let resultCity: WeatherLocation;
-
-	type WeatherLocation = {
-		city: string;
-		temperature: number;
-		isFav: boolean;
-		descr: string;
-	};
+	let resultCity = { name: '', temperature: 0, description: '' };
 
 	export let cancelSearch: () => void;
 	export let updateAdd: () => void;
@@ -37,7 +30,7 @@
 				headers: {
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify({ token, name: resultCity.city })
+				body: JSON.stringify({ token, name: resultCity.name })
 			});
 			resetSearch();
 			cancelSearch();
@@ -110,10 +103,10 @@
 		{:else}
 			<div class="mt-4">
 				<WeatherTile
-					city={resultCity.city}
+					city={resultCity.name}
 					temperature={resultCity.temperature}
-					isFav={resultCity.isFav}
-					descr={resultCity.descr}
+					isFav={false}
+					descr={resultCity.description}
 					onDelete={() => {}}
 					onFav={() => {}}
 				/>

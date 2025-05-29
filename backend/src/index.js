@@ -10,6 +10,30 @@ const pb = new PocketBase('http://localhost:8090');
 
 //Methods
 
+app.post('/add', async (req, res) => { //zu homepage hinzufügen
+  let {token, city} = req.body;
+  const user = await getUser(token);
+
+  const existingCities = user.homepage || [];
+  const entry = await getCityData(city);
+
+  if(entry==null){
+    return res.status(404).json({ error: 'Stadt nicht gefunden' });
+  }
+
+  if (!existingCities.includes(entry.id)) {
+  existingCities.push(entry.id);
+  }
+
+  await pb.collection('users').update(user.id, {homepage: existingCities});
+  res.status(200);
+});
+
+async function getCityData(city) {
+  const record = await pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+  return record;
+}
+
 async function getUser(token) {
     pb.authStore.save(token);
     if (!pb.authStore.isValid) {
@@ -107,4 +131,27 @@ app.post('/register', async (req, res) => {
     return res.status(404).json({ error: 'User not found or incorrect credentials' });  }
 });
  
+app.post('/search', async (req, res) => {
+
+  let { city } = req.body;
+
+  city = city.charAt(0).toUpperCase() + String(city).slice(1);
+
+  if(!city){
+    return res.status(400).json({ error: 'Please specify a city' });
+  }
+
+  const cityData = await getCityData(city);
+
+  if(cityData != null){
+  
+    return res.status(200).json({
+      name: cityData.name,
+      temperature: cityData.temperature,
+      description: cityData.description
+    });
+  }else{
+    //aufruf von collector und api, dann abwarten, dann status 200
+  }
+});
 app.listen(3001, () => console.log('Backend running on Port 3001'));
