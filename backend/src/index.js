@@ -35,19 +35,24 @@ async function getUserLocations(token) {
     const cityIds = user.homepage || [];
     const favorite = user.favorite || [];
 
-    const filter = cityIds.map(id => `id = "${id}"`).join(' || ');
+    if (cityIds.length === 0){
+      return {locations: []};
+    }else{
 
-    const cities = await pb.collection('cities').getFullList(200, {filter});
+      const filter = cityIds.map(id => `id = "${id}"`).join(' || ');
 
-    const locationsJson = {
-        locations: cities.map(city => ({
-            name: city.name,
-            temperature: city.temperature,
-            description: city.description,
-            isFavorite: favorite.includes(city.id)
-        }))
-    };
-    return locationsJson;
+      const cities = await pb.collection('cities').getFullList(200, {filter});
+
+      const locationsJson = {
+          locations: cities.map(city => ({
+              name: city.name,
+              temperature: city.temperature,
+              description: city.description,
+              isFavorite: favorite.includes(city.id)
+          }))
+      };
+      return locationsJson;
+  }
 }
 
 async function loginUser(email, password) {
