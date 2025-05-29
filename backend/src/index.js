@@ -13,7 +13,7 @@ const pb = new PocketBase('http://localhost:8090');
 
 
 async function getCityData(city) {
-  return await pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+  return pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
 }
 
 async function getUser(token) {
