@@ -10,24 +10,7 @@ const pb = new PocketBase('http://localhost:8090');
 
 //Methods
 
-app.post('/add', async (req, res) => { //zu homepage hinzufügen
-  let {token, city} = req.body;
-  const user = await getUser(token);
 
-  const existingCities = user.homepage || [];
-  const entry = await getCityData(city);
-
-  if(entry==null){
-    return res.status(404).json({ error: 'Stadt nicht gefunden' });
-  }
-
-  if (!existingCities.includes(entry.id)) {
-  existingCities.push(entry.id);
-  }
-
-  await pb.collection('users').update(user.id, {homepage: existingCities});
-  res.status(200);
-});
 
 async function getCityData(city) {
   const record = await pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
@@ -82,6 +65,25 @@ async function loginUser(email, password) {
 
 
 //API endpoints
+
+app.post('/add', async (req, res) => { //zu homepage hinzufügen
+  let {token, name} = req.body;
+  const user = await getUser(token);
+
+  const existingCities = user.homepage || [];
+  const entry = await getCityData(name);
+
+  if(entry==null){
+    return res.status(404).json({ error: 'Stadt nicht gefunden' });
+  }
+
+  if (!existingCities.includes(entry.id)) {
+  existingCities.push(entry.id);
+  }
+
+  await pb.collection('users').update(user.id, {homepage: existingCities});
+  res.status(200);
+});
 
 app.post('/getlist', async (req, res) => {
   const { token } = req.body;
@@ -154,4 +156,28 @@ app.post('/search', async (req, res) => {
     //aufruf von collector und api, dann abwarten, dann status 200
   }
 });
+
+app.post('/update', async (req, res) =>{
+  const {cities} = req.body;
+  
+  const user = await getUser(token);
+
+  let homepage = [];
+  const favorite = user.favorite || [];
+  for (const entry of cities.locations) {
+      const cityEntry = await pb.collection('cities').getFirstListItem(`name = "${entry.name}"`);
+
+      homepage.push(cityEntry.id);
+
+      if(entry.isFavorite){
+        favorite.push(cityEntry.id);
+      }
+  }
+
+  await pb.collection('users').update(user.id, {homepage});
+  await pb.collection('users').update(user.id, {favorite});
+
+  res.sendStatus(200);
+});
+
 app.listen(3001, () => console.log('Backend running on Port 3001'));
