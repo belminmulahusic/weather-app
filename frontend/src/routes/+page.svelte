@@ -5,7 +5,7 @@
 	import Search from '$lib/components/Search.svelte';
 	let showFav: boolean = false;
 	let showSearch: boolean = false;
-	let backendReady: boolean = true;
+	let isActive: boolean = true;
 
 	type Location = {
 		name: string;
@@ -19,11 +19,32 @@
 	};
 
 	onMount(() => {
-		if (backendReady) updateList();
+		getList();
+
+		const interval = setInterval(() => {
+			getList();
+		}, 30000);
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === 'visible') {
+				isActive = true;
+				getList();
+			} else {
+				isActive = false;
+			}
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+
+		return () => {
+			clearInterval(interval);
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		};
 	});
 
 	function deleteCity(name: string) {
 		cities.locations = cities.locations.filter((loc) => loc.name !== name);
+		saveList();
 	}
 
 	function toggleCityFav(name: string) {
@@ -36,6 +57,7 @@
 			}
 			return loc;
 		});
+		saveList();
 	}
 
 	async function saveList() {
@@ -52,35 +74,36 @@
 			if (!response.ok) {
 				throw new Error(`Server error: ${response.status}`);
 			}
-			updateList();
 		} catch (error) {
 			console.error('Fehler beim Speichern der Liste:', error);
 		}
 	}
 
-	async function updateList() {
-		try {
-			const token = localStorage.getItem('pb_token');
-			if (!token) {
-				throw new Error('Kein pb_token im localStorage gefunden');
+	async function getList() {
+		if (isActive) {
+			try {
+				const token = localStorage.getItem('pb_token');
+				if (!token) {
+					throw new Error('Kein pb_token im localStorage gefunden');
+				}
+
+				const response = await fetch('http://localhost:3001/getlist', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify({ token })
+				});
+
+				if (!response.ok) {
+					throw new Error(`Server error: ${response.status}`);
+				}
+
+				const newCities = await response.json();
+				cities = newCities;
+			} catch (error) {
+				console.error('Fehler beim Laden der Liste:', error);
 			}
-
-			const response = await fetch('http://localhost:3001/getlist', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json'
-				},
-				body: JSON.stringify({ token })
-			});
-
-			if (!response.ok) {
-				throw new Error(`Server error: ${response.status}`);
-			}
-
-			const newCities = await response.json();
-			cities = newCities;
-		} catch (error) {
-			console.error('Fehler beim Laden der Liste:', error);
 		}
 	}
 
@@ -93,7 +116,7 @@
 	class="flex min-h-screen flex-col items-center justify-center bg-[#133c55] px-4 py-6 text-white"
 >
 	{#if showSearch}
-		<Search {cancelSearch} {updateList} />
+		<Search {cancelSearch} updateList={getList} />
 	{:else}
 		<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 
@@ -103,7 +126,6 @@
 				showSearch = !showSearch;
 				saveList();
 			}}
-			onSave={saveList}
 		/>
 		<div
 			class="flex max-h-[800px] w-full max-w-6xl flex-col space-y-4 overflow-y-auto rounded-2xl bg-[#386fa4] p-8 shadow-2xl"

@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	export let showFav = false;
 	export let onToggleFav: () => void;
-	export let onSave: () => void;
 	export let onAdd: () => void;
 
 	function logout() {
@@ -40,12 +39,6 @@
 			on:click={logout}
 			class="flex items-center space-x-2 rounded-xl bg-[#e1d700] px-4 py-2 font-semibold transition-all duration-200 hover:bg-[#bcb400]"
 			>Logout</button
-		>
-
-		<button
-			on:click={onSave}
-			class="flex items-center space-x-2 rounded-xl bg-[#00d5e3] px-4 py-2 font-semibold transition-all duration-200 hover:bg-[#00aab6]"
-			>Save</button
 		>
 	</div>
 </div>
