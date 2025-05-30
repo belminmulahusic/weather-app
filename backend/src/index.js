@@ -18,6 +18,11 @@ const pb = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
 //Methods
 
+function createPB() {
+  return new PocketBase('http://localhost:8090');
+}
+
+
 function createPBWithToken(token) {
   const pb = createPB();
   pb.authStore.save(token);
@@ -216,6 +221,7 @@ app.post('/collectors', (req, res) => {
 app.delete('/collectors/:city', (req, res) => {
   const city = decodeURIComponent(req.params.city);
   const entry = collectors[city];
+  console.dir(collectors);
   if (!entry) {
     return res.status(404).json({ error: 'Collector läuft nicht!' });
   }
