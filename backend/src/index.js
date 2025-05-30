@@ -14,15 +14,9 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-<<<<<<< HEAD
 const pb = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
 //Methods
-=======
-function createPB() {
-  return new PocketBase('http://localhost:8090');
-}
->>>>>>> 89f8bd5df25dfd155354024cc64d02fbff6e4582
 
 function createPBWithToken(token) {
   const pb = createPB();
@@ -197,7 +191,6 @@ app.post('/update', async (req, res) => {
   res.sendStatus(200);
 });
 
-<<<<<<< HEAD
 // ----------- Collector Management (ohne standortId) -----------
 
 app.post('/collectors', (req, res) => {
@@ -289,6 +282,3 @@ async function main() {
   app.listen(3001, () => console.log('Backend running on Port 3001'));
 }
 main();
-=======
-app.listen(3001, () => console.log('Backend running on Port 3001'));
->>>>>>> 89f8bd5df25dfd155354024cc64d02fbff6e4582
