@@ -15,10 +15,6 @@ if (!city) {
   console.error('ERROR: Bitte Stadtname als Argument oder Umgebungsvariable CITY übergeben!');
   process.exit(1);
 }
-if (!standortId) {
-  console.error('ERROR: Bitte standortId als Argument oder Umgebungsvariable STANDORT_ID übergeben!');
-  process.exit(1);
-}
 if (!apiKey) {
   console.error('ERROR: OPENWEATHER_API_KEY fehlt! Bitte in .env setzen.');
   process.exit(1);
