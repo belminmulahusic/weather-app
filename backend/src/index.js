@@ -159,7 +159,7 @@ app.post('/search', async (req, res) => {
       description: cityData.description
     });
   } else {
-    // TODO: Call collector service
+    //Call collector service
     return res.status(404).json({ error: 'City not found in database' });
   }
 });
