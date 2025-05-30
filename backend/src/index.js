@@ -14,7 +14,7 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-const pb = new PocketBase('http://127.0.0.1:8090');
+const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
 //Methods
 
@@ -203,18 +203,20 @@ app.post('/collectors', (req, res) => {
   if (!city)
     return res.status(400).json({ error: 'city benötigt!' });
 
-  if (collectors[city])
+  if (collectors[city]){
+    collectors[city].usesByUsers += 1;
     return res.status(409).json({ error: 'Collector läuft bereits!' });
-
+  }
   // Achtung: Pfad ggf. anpassen falls collector.js anders liegt!
   const proc = spawn('node', ['../collector-service/src/collector.js', city], {
     env: { ...process.env },
     stdio: 'inherit'
   });
 
-  collectors[city] = { proc };
+  collectors[city] = { proc, userCount: 1 };
   console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
-
+  console.log('Collector inhalt: ');
+  console.dir(collectors[city]);
   res.json({ status: 'Collector gestartet', city });
 });
 
@@ -229,6 +231,10 @@ app.delete('/collectors/:city', (req, res) => {
   delete collectors[city];
   console.log(`Collector für ${city} gestoppt.`);
   res.json({ status: 'Collector gestoppt', city });
+});
+
+app.post('/logout', (req, res) => {
+
 });
 
 app.get('/collectors', (req, res) => {
@@ -248,7 +254,7 @@ app.post('/cities', async (req, res) => {
   }
   try {
     // Immer ein neuer Eintrag
-    await pb.collection('cities').create({
+    await pbAdmin.collection('cities').create({
       name :city,
       temperature,
       description,
@@ -266,21 +272,12 @@ app.post('/cities', async (req, res) => {
 async function main() {
   // Admin-Login beim Serverstart
   try {
-    // Versuch Token-Login
-    if (process.env.PB_ADMIN_TOKEN) {
-      pb.authStore.save(process.env.PB_ADMIN_TOKEN);
-      if (!pb.authStore.isValid) {
-        throw new Error('Admin-Token ungültig oder abgelaufen!');
-      }
-      console.log('Admin erfolgreich per Token eingeloggt!');
-    } else {
-      // Fallback: Login mit E-Mail/Passwort (z.B. zum Token-Generieren)
-      await pb.admins.authWithPassword(
-        process.env.PB_ADMIN_EMAIL,
-        process.env.PB_ADMIN_PASSWORD
-      );
-      console.log('Admin erfolgreich per Passwort eingeloggt!');
-    }
+    // Fallback: Login mit E-Mail/Passwort (z.B. zum Token-Generieren)
+    await pbAdmin.admins.authWithPassword(
+      process.env.PB_ADMIN_EMAIL,
+      process.env.PB_ADMIN_PASSWORD
+    );
+    console.log('Admin erfolgreich per Passwort eingeloggt!');
   } catch (err) {
     console.error('Admin-Login fehlgeschlagen:', err.message);
     process.exit(1); // Server sofort beenden, wenn Admin-Login fehlschlägt
