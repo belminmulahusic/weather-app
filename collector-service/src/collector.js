@@ -1,3 +1,5 @@
+// Klare Struktur der bennung der felder in pocketbase !!! das dann auch im backend übernehmen sonst kommt nichts in pocketbase an!!!
+
 // collector.js
 // Holt Wetterdaten für eine Stadt von OpenWeatherMap und sendet sie an die Verwaltungskomponente
 
@@ -5,17 +7,12 @@ import fetch from 'node-fetch';
 
 // Stadtname MUSS übergeben werden (kein Default!)
 const city = process.argv[2] || process.env.CITY;
-const standortId = process.argv[3] || process.env.STANDORT_ID; // z.B. interne DB-ID oder frei gewählt
 const apiKey = process.env.OPENWEATHER_API_KEY; // Dein OpenWeatherMap-API-Key (Pflicht!)
 const verwaltungURL = process.env.VERWALTUNG_URL || 'http://localhost:3001'; // Standard: Verwaltung läuft lokal auf 3001
 
 // Prüfung auf Pflicht-Parameter
 if (!city) {
   console.error('ERROR: Bitte Stadtname als Argument oder Umgebungsvariable CITY übergeben!');
-  process.exit(1);
-}
-if (!standortId) {
-  console.error('ERROR: Bitte standortId als Argument oder Umgebungsvariable STANDORT_ID übergeben!');
   process.exit(1);
 }
 if (!apiKey) {
@@ -34,23 +31,23 @@ async function fetchAndSendWeather() {
     const weather = await response.json();
     if (!weather.main) throw new Error('Wetterdaten unvollständig!');
 
-    // Wetterdaten-Objekt für Verwaltungskomponente vorbereiten
+    // Wetterdaten-Objekt für Verwaltungskomponente vorbereiten (nur gewünschte Felder!)
     const wetterdaten = {
-      standort: standortId,
-      temperatur: weather.main.temp,
-      zeitpunkt: new Date().toISOString(),
-      wetter_raw: JSON.stringify(weather)
+      city: weather.name,
+      temperature: weather.main.temp,
+      description: weather.weather?.[0]?.description || '',
+      timestamp: new Date(weather.dt * 1000).toISOString()
     };
 
     // Per POST an die Verwaltungskomponente schicken
-    const result = await fetch(`${verwaltungURL}/wetterdaten`, {
+    const result = await fetch(`${verwaltungURL}/cities`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(wetterdaten)
     });
 
     if (!result.ok) throw new Error(`Verwaltungskomponente: ${result.statusText}`);
-    console.log(`[${new Date().toISOString()}] ${city}: ${weather.main.temp}°C an Verwaltung gesendet`);
+    console.log(`[${new Date().toISOString()}] ${wetterdaten.city}: ${wetterdaten.temperature}°C, "${wetterdaten.description}" an Verwaltung gesendet`);
   } catch (e) {
     console.error('Collector Error:', e.message);
   }
@@ -60,3 +57,4 @@ async function fetchAndSendWeather() {
 setInterval(fetchAndSendWeather, 5 * 60 * 1000);
 // Beim Start sofort einmal ausführen
 fetchAndSendWeather();
+

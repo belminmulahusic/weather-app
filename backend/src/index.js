@@ -1,14 +1,22 @@
 import express from 'express';
 import PocketBase from 'pocketbase';
 import cors from 'cors';
+import { spawn } from 'child_process';
+import fetch from 'node-fetch';
+import 'dotenv/config';
+
+// Fix für Node < v18 (damit fetch funktioniert)
+if (!globalThis.fetch) {
+  globalThis.fetch = fetch;
+}
 
 const app = express();
 app.use(express.json());
 app.use(cors());
 
-function createPB() {
-  return new PocketBase('http://localhost:8090');
-}
+const pb = new PocketBase('http://127.0.0.1:8090');
+const collectors = {}; // Collector Instanz
+//Methods
 
 function createPBWithToken(token) {
   const pb = createPB();
@@ -183,4 +191,94 @@ app.post('/update', async (req, res) => {
   res.sendStatus(200);
 });
 
-app.listen(3001, () => console.log('Backend running on Port 3001'));
+// ----------- Collector Management (ohne standortId) -----------
+
+app.post('/collectors', (req, res) => {
+  const { city } = req.body;
+  if (!city)
+    return res.status(400).json({ error: 'city benötigt!' });
+
+  if (collectors[city])
+    return res.status(409).json({ error: 'Collector läuft bereits!' });
+
+  // Achtung: Pfad ggf. anpassen falls collector.js anders liegt!
+  const proc = spawn('node', ['../collector-service/src/collector.js', city], {
+    env: { ...process.env },
+    stdio: 'inherit'
+  });
+
+  collectors[city] = { proc };
+  console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
+
+  res.json({ status: 'Collector gestartet', city });
+});
+
+app.delete('/collectors/:city', (req, res) => {
+  const city = decodeURIComponent(req.params.city);
+  const entry = collectors[city];
+  if (!entry) {
+    return res.status(404).json({ error: 'Collector läuft nicht!' });
+  }
+  entry.proc.kill('SIGTERM');
+  delete collectors[city];
+  console.log(`Collector für ${city} gestoppt.`);
+  res.json({ status: 'Collector gestoppt', city });
+});
+
+app.get('/collectors', (req, res) => {
+  res.json({
+    aktiveCollector: Object.keys(collectors).map(city => ({
+      city
+    }))
+  });
+});
+
+// Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
+app.post('/cities', async (req, res) => {
+  const { city, temperature, description, } = req.body;
+
+  if (!city || temperature === undefined || !description) {
+    return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
+  }
+  try {
+    // Immer ein neuer Eintrag
+    await pb.collection('cities').create({
+      name :city,
+      temperature,
+      description,
+      timestamp: new Date().toISOString()
+    });
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+
+// ----------- Main Start (Admin Login) -----------
+
+async function main() {
+  // Admin-Login beim Serverstart
+  try {
+    // Versuch Token-Login
+    if (process.env.PB_ADMIN_TOKEN) {
+      pb.authStore.save(process.env.PB_ADMIN_TOKEN);
+      if (!pb.authStore.isValid) {
+        throw new Error('Admin-Token ungültig oder abgelaufen!');
+      }
+      console.log('Admin erfolgreich per Token eingeloggt!');
+    } else {
+      // Fallback: Login mit E-Mail/Passwort (z.B. zum Token-Generieren)
+      await pb.admins.authWithPassword(
+        process.env.PB_ADMIN_EMAIL,
+        process.env.PB_ADMIN_PASSWORD
+      );
+      console.log('Admin erfolgreich per Passwort eingeloggt!');
+    }
+  } catch (err) {
+    console.error('Admin-Login fehlgeschlagen:', err.message);
+    process.exit(1); // Server sofort beenden, wenn Admin-Login fehlschlägt
+  }
+  app.listen(3001, () => console.log('Backend running on Port 3001'));
+}
+main();
