@@ -260,7 +260,7 @@ async function main() {
     if (process.env.PB_ADMIN_TOKEN) {
       pb.authStore.save(process.env.PB_ADMIN_TOKEN);
       if (!pb.authStore.isValid) {
-        throw new Error("Admin-Token ungültig oder abgelaufen!");
+        throw new Error('Admin-Token ungültig oder abgelaufen!');
       }
       console.log('Admin erfolgreich per Token eingeloggt!');
     } else {
