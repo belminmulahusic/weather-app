@@ -231,7 +231,7 @@ app.get('/collectors', (req, res) => {
 
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
-  const { city, temperature, description, timestamp } = req.body;
+  const { city, temperature, description, } = req.body;
 
   if (!city || temperature === undefined || !description) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
