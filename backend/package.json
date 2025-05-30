@@ -18,7 +18,12 @@
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "node-fetch": "^3.3.2",
+<<<<<<< HEAD
     "pocketbase": "^0.11.0"
+=======
+    "nodes": "^0.1.0",
+    "pocketbase": "^0.26.0"
+>>>>>>> 89f8bd5df25dfd155354024cc64d02fbff6e4582
   },
   "devDependencies": {
     "eslint": "^9.27.0",
