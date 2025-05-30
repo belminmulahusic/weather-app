@@ -40,14 +40,14 @@ async function fetchAndSendWeather() {
     };
 
     // Per POST an die Verwaltungskomponente schicken
-    const result = await fetch(`${verwaltungURL}/wetterdaten`, {
+    const result = await fetch(`${verwaltungURL}/cities`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(wetterdaten)
     });
 
     if (!result.ok) throw new Error(`Verwaltungskomponente: ${result.statusText}`);
-    console.log(`[${new Date().toISOString()}] ${wetterdaten.stadt}: ${wetterdaten.temperatur}°C, "${wetterdaten.beschreibung}" an Verwaltung gesendet`);
+    console.log(`[${new Date().toISOString()}] ${wetterdaten.city}: ${wetterdaten.temperature}°C, "${wetterdaten.description}" an Verwaltung gesendet`);
   } catch (e) {
     console.error('Collector Error:', e.message);
   }

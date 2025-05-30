@@ -14,7 +14,7 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-const pb = new PocketBase('http://localhost:8090');
+const pb = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
 //Methods
 
@@ -231,15 +231,15 @@ app.get('/collectors', (req, res) => {
 
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
-  const { city, temperature, description } = req.body;
+  const { city, temperature, description, timestamp } = req.body;
 
   if (!city || temperature === undefined || !description) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
   }
   try {
     // Immer ein neuer Eintrag
-    await pb.collection('weather_history').create({
-      city,
+    await pb.collection('cities').create({
+      name :city,
       temperature,
       description,
       timestamp: new Date().toISOString()
@@ -256,16 +256,25 @@ app.post('/cities', async (req, res) => {
 async function main() {
   // Admin-Login beim Serverstart
   try {
-    await pb.admins.authWithPassword(
-      process.env.PB_ADMIN_EMAIL,
-      process.env.PB_ADMIN_PASSWORD
-    );
-    console.log('Admin erfolgreich eingeloggt!');
+    // Versuch Token-Login
+    if (process.env.PB_ADMIN_TOKEN) {
+      pb.authStore.save(process.env.PB_ADMIN_TOKEN);
+      if (!pb.authStore.isValid) {
+        throw new Error("Admin-Token ungültig oder abgelaufen!");
+      }
+      console.log('Admin erfolgreich per Token eingeloggt!');
+    } else {
+      // Fallback: Login mit E-Mail/Passwort (z.B. zum Token-Generieren)
+      await pb.admins.authWithPassword(
+        process.env.PB_ADMIN_EMAIL,
+        process.env.PB_ADMIN_PASSWORD
+      );
+      console.log('Admin erfolgreich per Passwort eingeloggt!');
+    }
   } catch (err) {
     console.error('Admin-Login fehlgeschlagen:', err.message);
     process.exit(1); // Server sofort beenden, wenn Admin-Login fehlschlägt
   }
   app.listen(3001, () => console.log('Backend running on Port 3001'));
 }
-
 main();
