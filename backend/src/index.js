@@ -233,9 +233,6 @@ app.delete('/collectors/:city', (req, res) => {
   res.json({ status: 'Collector gestoppt', city });
 });
 
-app.post('/logout', (req, res) => {
-
-});
 
 app.get('/collectors', (req, res) => {
   res.json({
