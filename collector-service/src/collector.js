@@ -36,8 +36,10 @@ async function fetchAndSendWeather() {
       city: weather.name,
       temperature: weather.main.temp,
       description: weather.weather?.[0]?.description || '',
+      alias: city,
       timestamp: new Date(weather.dt * 1000).toISOString()
     };
+
 
     // Per POST an die Verwaltungskomponente schicken
     const result = await fetch(`${verwaltungURL}/cities`, {

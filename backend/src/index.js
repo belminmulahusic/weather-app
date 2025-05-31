@@ -16,6 +16,7 @@ app.use(cors());
 
 const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
+let updateQueued = [];
 //Methods
 
 function createPB() {
@@ -29,12 +30,69 @@ function createPBWithToken(token) {
   return pb;
 }
 
+async function waitUntilUpdateFinished(alias) {
+  while (updateQueued.includes(alias)) {
+    await new Promise(resolve => setTimeout(resolve, 100)); // 100 ms warten
+  }
+}
+
+function mapWeatherDescription(desc) {
+const description = desc.toLowerCase();
+
+if (description.includes('thunderstorm')) {
+return description.includes('rain') ? 'thunder_rain' : 'thunder';
+}
+
+if (description.includes('snow') || description.includes('sleet') || description.includes('blizzard')) {
+return 'snowing';
+}
+
+if (description.includes('rain') || description.includes('drizzle')) {
+return 'rainy';
+}
+
+if (
+description.includes('few clouds') ||
+description.includes('scattered clouds') ||
+description.includes('broken clouds')
+) {
+return 'sunny_cloudy';
+}
+
+if (
+description.includes('clouds') ||
+description.includes('overcast')
+) {
+return 'cloudy';
+}
+
+if (description.includes('clear')) {
+return 'sunny';
+}
+
+// fallback (just in case)
+return 'cloudy';
+}
+
 // Methods
 
 async function getCityData(city) {
   const pb = createPB();
-  return pb.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+  const entries = await pb.collection('cities').getFullList();
+  let cityEntry = null; 
+
+for (const entry of entries) {
+  if (entry.alias.includes(city)) {
+    cityEntry = entry;
+    break;
+  }
 }
+
+  return cityEntry;
+
+
+}
+
 
 async function getUser(token) {
   const pb = createPBWithToken(token);
@@ -163,8 +221,8 @@ app.post('/search', async (req, res) => {
   }
 
   city = city.charAt(0).toUpperCase() + String(city).slice(1);
-  const cityData = await getCityData(city);
-
+  updateQueued.push(city);
+  let cityData = await getCityData(city);
   if (cityData) {
     return res.status(200).json({
       name: cityData.name,
@@ -172,8 +230,15 @@ app.post('/search', async (req, res) => {
       description: cityData.description
     });
   } else {
-    //Call collector service
-    return res.status(404).json({ error: 'City not found in database' });
+    await startCollector(city);
+
+    await waitUntilUpdateFinished(city);
+    cityData = await getCityData(city);
+    return res.status(200).json({
+      name: cityData.name,
+      temperature: cityData.temperature,
+      description: cityData.description
+    });
   }
 });
 
@@ -198,66 +263,89 @@ app.post('/update', async (req, res) => {
 
 // ----------- Collector Management (ohne standortId) -----------
 
-app.post('/collectors', (req, res) => {
-  const { city } = req.body;
-  if (!city)
-    return res.status(400).json({ error: 'city benötigt!' });
-
-  if (collectors[city]){
-    collectors[city].usesByUsers += 1;
-    return res.status(409).json({ error: 'Collector läuft bereits!' });
+async function startCollector(city) {
+  if (!city) throw new Error('city benötigt!');
+  if (collectors[city]) {
+    collectors[city].userCount += 1;
+    return false; // Collector läuft schon
   }
-  // Achtung: Pfad ggf. anpassen falls collector.js anders liegt!
+
   const proc = spawn('node', ['../collector-service/src/collector.js', city], {
     env: { ...process.env },
     stdio: 'inherit'
   });
 
-  collectors[city] = { proc, userCount: 1 };
+  collectors[city] = { proc, userCount: 1, ttl: 2 };
   console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
-  console.log('Collector inhalt: ');
-  console.dir(collectors[city]);
-  res.json({ status: 'Collector gestartet', city });
-});
+  
+  return true;
 
-app.delete('/collectors/:city', (req, res) => {
-  const city = decodeURIComponent(req.params.city);
+}
+
+function stopCollector(city) {
   const entry = collectors[city];
-  console.dir(collectors);
-  if (!entry) {
-    return res.status(404).json({ error: 'Collector läuft nicht!' });
+  if (!entry) return false;
+
+  if(entry.userCount === 1 ){
+    entry.proc.kill('SIGTERM');
+    delete collectors[city];
+    console.log(`Collector für ${city} gestoppt.`);
+  }else{
+    collectors[city].userCount -= 1;
   }
-  entry.proc.kill('SIGTERM');
-  delete collectors[city];
-  console.log(`Collector für ${city} gestoppt.`);
-  res.json({ status: 'Collector gestoppt', city });
-});
 
-
-app.get('/collectors', (req, res) => {
-  res.json({
-    aktiveCollector: Object.keys(collectors).map(city => ({
-      city
-    }))
-  });
-});
+  return true;
+}
 
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
-  const { city, temperature, description, } = req.body;
+
+  const {alias, temperature, description,  city } = req.body;
 
   if (!city || temperature === undefined || !description) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
   }
   try {
-    // Immer ein neuer Eintrag
-    await pbAdmin.collection('cities').create({
-      name :city,
-      temperature,
-      description,
-      timestamp: new Date().toISOString()
-    });
-    res.json({ success: true });
+    let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+
+    if(cityEntry){
+        let aliases = cityEntry.alias;
+        if (!aliases.includes(alias)){
+          aliases.push(alias);
+        }
+
+
+        await pbAdmin.collection('cities').update(cityEntry.id, {
+        name :city,
+        temperature,
+        description: mapWeatherDescription(description),
+        alias: aliases,
+        timestamp: new Date().toISOString()
+      });
+      updateQueued = updateQueued.filter(item => item !== alias);
+
+      stopCollector(alias);
+      res.json({ success: true });
+    }else{
+      let aliases = [];
+      if (city === alias ){
+        aliases.push(city);
+      }else{
+        aliases.push(city, alias);
+      }
+
+
+      await pbAdmin.collection('cities').create({
+        name :city,
+        temperature,
+        description: mapWeatherDescription(description),
+        alias: aliases,
+        timestamp: new Date().toISOString()
+      });
+      updateQueued = updateQueued.filter(item => item !== alias);
+
+      res.json({ success: true });
+    } 
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
