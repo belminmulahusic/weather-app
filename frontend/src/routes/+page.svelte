@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import NavBar from '$lib/components/NavBar.svelte';
 	import WeatherTile from '$lib/components/WeatherTile.svelte';
 	import Search from '$lib/components/Search.svelte';
@@ -109,6 +110,7 @@
 
 	function cancelSearch() {
 		showSearch = false;
+		showFav = false;
 	}
 </script>
 
@@ -128,20 +130,40 @@
 			}}
 		/>
 		<div
-			class="flex max-h-[800px] w-full max-w-6xl flex-col space-y-4 overflow-y-auto rounded-2xl bg-[#386fa4] p-8 shadow-2xl"
+			out:fade={{ duration: 300 }}
+			in:fade={{ duration: 300 }}
+			class="flex max-h-[800px] w-full max-w-4xl flex-col space-y-4 overflow-y-auto rounded-2xl bg-[#386fa4] p-4 shadow-2xl"
 		>
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				{#each showFav ? cities.locations.filter((loc) => loc.isFavorite) : cities.locations as location (location.name)}
-					<WeatherTile
-						city={location.name}
-						temperature={location.temperature}
-						isFav={location.isFavorite}
-						descr={location.description}
-						onDelete={deleteCity}
-						onFav={toggleCityFav}
-					/>
-				{/each}
-			</div>
+			{#if (showFav ? cities.locations.filter((loc) => loc.isFavorite).length : cities.locations.length) === 0}
+				<div
+					in:fade={{ duration: 300, delay: 500 }}
+					class="flex w-full items-center justify-center rounded-xl bg-[#28527a] px-4 py-2 text-center text-lg font-semibold text-white shadow-inner"
+				>
+					{#if showFav}
+						You have no favourite cities.
+					{:else}
+						No cities available. Add some using the 'Add new city' button.
+					{/if}
+				</div>
+			{:else}
+				<div
+					in:fade={{ duration: 300 }}
+					out:fade={{ duration: 300 }}
+					class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+				>
+					{#each showFav ? cities.locations.filter((loc) => loc.isFavorite) : cities.locations as location (location.name)}
+						<WeatherTile
+							city={location.name}
+							temperature={location.temperature}
+							isFav={location.isFavorite}
+							descr={location.description}
+							isPreview={false}
+							onDelete={deleteCity}
+							onFav={toggleCityFav}
+						/>
+					{/each}
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import WeatherTile from './WeatherTile.svelte';
 
 	let newCity: string;
@@ -66,11 +67,16 @@
 </script>
 
 <div
+	out:fade={{ duration: 300 }}
+	in:fade={{ duration: 300 }}
 	class="bg-opacity-50 fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#133c55]"
 >
 	<img src="/logo.png" alt="App Logo" class="mb-6 h-auto w-100" />
 
-	<div class="w-full max-w-md space-y-4 rounded-xl bg-[#386fa4] p-6 text-white shadow-2xl">
+	<div
+		out:fade={{ duration: 300 }}
+		class="w-full max-w-md space-y-4 rounded-xl bg-[#386fa4] p-6 text-white shadow-2xl"
+	>
 		<h2 class="text-xl font-bold">Add New City</h2>
 
 		{#if !showResult}
@@ -87,14 +93,14 @@
 			<div class="flex justify-end gap-4">
 				<button
 					on:click={cancelSearch}
-					class="rounded-lg bg-gray-300 px-4 py-2 text-black hover:bg-gray-400"
+					class="rounded-lg bg-gray-400 px-4 py-2 font-bold text-white hover:bg-gray-500"
 				>
 					Cancel
 				</button>
 
 				<button
 					on:click={searchCity}
-					class="rounded-lg bg-[#00E558FF] px-4 py-2 text-white hover:bg-blue-600"
+					class="rounded-lg bg-green-500 px-4 py-2 font-bold text-white hover:bg-green-600"
 				>
 					Search
 				</button>
@@ -106,6 +112,7 @@
 					temperature={resultCity.temperature}
 					isFav={false}
 					descr={resultCity.description}
+					isPreview={true}
 					onDelete={() => {}}
 					onFav={() => {}}
 				/>
