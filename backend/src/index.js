@@ -4,6 +4,8 @@ import cors from 'cors';
 import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import 'dotenv/config';
+import fs from 'fs';
+const citiesList = JSON.parse(fs.readFileSync('./data/cities.json', 'utf-8'));
 
 // Fix für Node < v18 (damit fetch funktioniert)
 if (!globalThis.fetch) {
@@ -16,7 +18,7 @@ app.use(cors());
 
 const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
-let updateQueued = [];
+let updateQueued  = [];
 //Methods
 
 function createPB() {
@@ -30,63 +32,63 @@ function createPBWithToken(token) {
   return pb;
 }
 
-async function waitUntilUpdateFinished(alias) {
-  while (updateQueued.includes(alias)) {
+async function waitUntilUpdateFinished(id) {
+  while (updateQueued.includes(id)) {
     await new Promise(resolve => setTimeout(resolve, 100)); // 100 ms warten
   }
 }
 
 function mapWeatherDescription(desc) {
-const description = desc.toLowerCase();
+  const description = desc.toLowerCase();
 
-if (description.includes('thunderstorm')) {
-return description.includes('rain') ? 'thunder_rain' : 'thunder';
-}
+  if (description.includes('thunderstorm')) {
+    return description.includes('rain') ? 'thunder_rain' : 'thunder';
+  }
 
-if (description.includes('snow') || description.includes('sleet') || description.includes('blizzard')) {
-return 'snowing';
-}
+  if (description.includes('snow') || description.includes('sleet') || description.includes('blizzard')) {
+    return 'snowing';
+  }
 
-if (description.includes('rain') || description.includes('drizzle')) {
-return 'rainy';
-}
+  if (description.includes('rain') || description.includes('drizzle')) {
+    return 'rainy';
+  }
 
-if (
-description.includes('few clouds') ||
-description.includes('scattered clouds') ||
-description.includes('broken clouds')
-) {
-return 'sunny_cloudy';
-}
+  if (
+    description.includes('few clouds') ||
+    description.includes('scattered clouds') ||
+    description.includes('broken clouds')
+  ) {
+    return 'sunny_cloudy';
+  }
 
-if (
-description.includes('clouds') ||
-description.includes('overcast')
-) {
-return 'cloudy';
-}
+  if (
+    description.includes('clouds') ||
+    description.includes('overcast')
+  ) {
+    return 'cloudy';
+  }
 
-if (description.includes('clear')) {
-return 'sunny';
-}
+  if (description.includes('clear')) {
+    return 'sunny';
+  }
 
-// fallback (just in case)
-return 'cloudy';
+  // fallback (just in case)
+  return 'cloudy';
 }
 
 // Methods
 
-async function getCityData(city) {
+async function getCityData(id) {
   const pb = createPB();
   const entries = await pb.collection('cities').getFullList();
-  let cityEntry = null; 
+  let cityEntry = null;
 
-for (const entry of entries) {
-  if (entry.alias.includes(city)) {
-    cityEntry = entry;
-    break;
+  for (const entry of entries) {
+    if (entry.cityId == id) {
+      cityEntry = entry;
+      break;
+    }
   }
-}
 
   return cityEntry;
 
@@ -101,10 +103,11 @@ async function getUser(token) {
     return null;
   }
   const user = await pb.collection('users').authRefresh();
-  return { pb, user: user.record };}
+  return { pb, user: user.record };
+}
 
 async function getUserLocations(token) {
-  const {user, pb} = await getUser(token);
+  const { user, pb } = await getUser(token);
   if (!user) {
     return { error: 'Invalid token or user not found' };
   }
@@ -121,6 +124,7 @@ async function getUserLocations(token) {
 
   return {
     locations: cities.map(city => ({
+      cityId: city.cityId,
       name: city.name,
       temperature: city.temperature,
       description: city.description,
@@ -145,14 +149,85 @@ async function loginUser(email, password) {
 
 // API endpoints
 
+app.get('/api/search', (req, res) => {
+  const query = (req.query.query || '').toLowerCase();
+
+  if (query.length < 2) {
+    return res.json([]);
+  }
+
+  const results = searchCities(query);
+  res.json(results.slice(0, 8));
+});
+
+function searchCities(query) {
+  const seen = new Set();
+  const results = [];
+
+  const addIfValid = (city) => {
+    const label = `${city.name}, ${city.country}`;
+    if (!seen.has(label)) {
+      seen.add(label);
+      results.push({
+        label,
+        name: city.name,
+        id: city.id,
+      });
+    }
+  };
+
+  applyExactMatches(query, results, addIfValid);
+  if (results.length >= 8) return results;
+
+  applyPartialMatches(query, results, addIfValid);
+  if (results.length >= 8) return results;
+
+  applyFallbackMatches(query, results, addIfValid);
+  return results;
+}
+
+function applyExactMatches(query, results, addIfValid) {
+  for (const city of citiesList) {
+    if (city.name.toLowerCase() === query) {
+      addIfValid(city);
+    }
+    if (results.length >= 8) break;
+  }
+}
+
+function applyPartialMatches(query, results, addIfValid) {
+  for (let extra = 1; extra <= 4; extra++) {
+    for (const city of citiesList) {
+      const name = city.name.toLowerCase();
+      if (name.startsWith(query) && name.length === query.length + extra) {
+        addIfValid(city);
+      }
+      if (results.length >= 8) return;
+    }
+  }
+}
+
+function applyFallbackMatches(query, results, addIfValid) {
+  let fallbackCount = 0;
+  for (const city of citiesList) {
+    const name = city.name.toLowerCase();
+    if (name.startsWith(query) && name.length > query.length + 4) {
+      addIfValid(city);
+      fallbackCount++;
+    }
+    if (results.length >= 8 || fallbackCount >= 3) break;
+  }
+}
+
+
 app.post('/add', async (req, res) => {
-  const { token, name } = req.body;
-  const {user, pb} = await getUser(token);
+  const { token, id } = req.body;
+  const { user, pb } = await getUser(token);
 
   if (!user) return res.status(401).json({ error: 'Invalid token' });
 
   const existingCities = user.homepage || [];
-  const entry = await getCityData(name);
+  const entry = await getCityData(id);
 
   if (!entry) return res.status(404).json({ error: 'Stadt nicht gefunden' });
 
@@ -214,27 +289,28 @@ app.post('/register', async (req, res) => {
 });
 
 app.post('/search', async (req, res) => {
-  let { city } = req.body;
+  let { id } = req.body;
 
-  if (!city) {
-    return res.status(400).json({ error: 'Please specify a city' });
+  if (!id) {
+    return res.status(400).json({ error: 'Please specify an id' });
   }
 
-  city = city.charAt(0).toUpperCase() + String(city).slice(1);
-  updateQueued.push(city);
-  let cityData = await getCityData(city);
+  updateQueued.push(id);
+  let cityData = await getCityData(id);
   if (cityData) {
     return res.status(200).json({
+      cityId: id,
       name: cityData.name,
       temperature: cityData.temperature,
       description: cityData.description
     });
   } else {
-    await startCollector(city);
+    await startCollector(id);
 
-    await waitUntilUpdateFinished(city);
-    cityData = await getCityData(city);
+    await waitUntilUpdateFinished(id);
+    cityData = await getCityData(id);
     return res.status(200).json({
+      cityId: id,
       name: cityData.name,
       temperature: cityData.temperature,
       description: cityData.description
@@ -245,7 +321,7 @@ app.post('/search', async (req, res) => {
 app.post('/update', async (req, res) => {
   const { token, cities } = req.body;
 
-  const {user, pb} = await getUser(token);
+  const { user, pb } = await getUser(token);
   if (!user) return res.status(401).json({ error: 'Invalid token' });
 
   let homepage = [];
@@ -277,7 +353,7 @@ async function startCollector(city) {
 
   collectors[city] = { proc, userCount: 1, ttl: 2 };
   console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
-  
+
   return true;
 
 }
@@ -286,11 +362,11 @@ function stopCollector(city) {
   const entry = collectors[city];
   if (!entry) return false;
 
-  if(entry.userCount === 1 ){
+  if (entry.userCount === 1) {
     entry.proc.kill('SIGTERM');
     delete collectors[city];
     console.log(`Collector für ${city} gestoppt.`);
-  }else{
+  } else {
     collectors[city].userCount -= 1;
   }
 
@@ -300,52 +376,41 @@ function stopCollector(city) {
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
 
-  const {alias, temperature, description,  city } = req.body;
+  const { cityId, temperature, description, city } = req.body;
+  console.log('cityID: '+cityId);
 
-  if (!city || temperature === undefined || !description) {
+  if (!city || temperature === undefined || !description || !cityId) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
   }
   try {
-    let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+    let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`cityId="${cityId}"`).catch(() => null);
 
-    if(cityEntry){
-        let aliases = cityEntry.alias;
-        if (!aliases.includes(alias)){
-          aliases.push(alias);
-        }
+    if (cityEntry) {
 
-
-        await pbAdmin.collection('cities').update(cityEntry.id, {
-        name :city,
+      await pbAdmin.collection('cities').update(cityEntry.id, {
+        name: city,
+        cityId: cityId,
         temperature,
         description: mapWeatherDescription(description),
-        alias: aliases,
         timestamp: new Date().toISOString()
       });
-      updateQueued = updateQueued.filter(item => item !== alias);
+      updateQueued = updateQueued.filter(item => item !== cityId);
 
-      stopCollector(alias);
+      stopCollector(cityId);
       res.json({ success: true });
-    }else{
-      let aliases = [];
-      if (city === alias ){
-        aliases.push(city);
-      }else{
-        aliases.push(city, alias);
-      }
-
+    } else {
 
       await pbAdmin.collection('cities').create({
-        name :city,
+        name: city,
+        cityId: cityId,
         temperature,
         description: mapWeatherDescription(description),
-        alias: aliases,
         timestamp: new Date().toISOString()
       });
-      updateQueued = updateQueued.filter(item => item !== alias);
+      updateQueued = updateQueued.filter(item => item !== cityId);
 
       res.json({ success: true });
-    } 
+    }
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

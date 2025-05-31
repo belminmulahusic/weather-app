@@ -6,7 +6,7 @@
 import fetch from 'node-fetch';
 
 // Stadtname MUSS übergeben werden (kein Default!)
-const city = process.argv[2] || process.env.CITY;
+const city = Number(process.argv[2]) || process.env.CITY;
 const apiKey = process.env.OPENWEATHER_API_KEY; // Dein OpenWeatherMap-API-Key (Pflicht!)
 const verwaltungURL = process.env.VERWALTUNG_URL || 'http://localhost:3001'; // Standard: Verwaltung läuft lokal auf 3001
 
@@ -24,7 +24,8 @@ if (!apiKey) {
 async function fetchAndSendWeather() {
   try {
     // Baue API-URL für OpenWeatherMap
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
+    console.log(city);
+    const url = `https://api.openweathermap.org/data/2.5/weather?id=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
     // Wetterdaten abrufen
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Fehler beim Abrufen: ${response.statusText}`);
@@ -34,6 +35,7 @@ async function fetchAndSendWeather() {
     // Wetterdaten-Objekt für Verwaltungskomponente vorbereiten (nur gewünschte Felder!)
     const wetterdaten = {
       city: weather.name,
+      cityId: city,
       temperature: weather.main.temp,
       description: weather.weather?.[0]?.description || '',
       alias: city,
