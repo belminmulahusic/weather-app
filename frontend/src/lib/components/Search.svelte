@@ -7,6 +7,7 @@
 	let resultCity = { name: '', temperature: 0, description: '' };
 	let resultList: { label: string; name: string; id: number }[] = [];
 	let isSearch: boolean = false;
+	let selectedCityId: number;
 
 	export let cancelSearch: () => void;
 	export let updateList: () => void;
@@ -23,7 +24,7 @@
 		newCity = '';
 	}
 
-	async function addCity() {
+	async function addCity(id: number) {
 		try {
 			const token = localStorage.getItem('pb_token');
 			if (!token) {
@@ -34,7 +35,7 @@
 				headers: {
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify({ token, name: resultCity.name })
+				body: JSON.stringify({ token, id })
 			});
 			updateList();
 			resetSearch();
@@ -145,7 +146,7 @@
 						class="mb-2 w-full rounded bg-blue-200 px-4 py-2 text-left text-black shadow hover:bg-blue-300"
 						class:selected={() => {}}
 						on:click={() => {
-							console.log(result);
+							selectedCityId = result.id;
 							getCity(result.id);
 						}}
 					>
@@ -175,7 +176,7 @@
 
 				<button
 					on:click={() => {
-						addCity();
+						addCity(selectedCityId);
 					}}
 					class="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
 				>

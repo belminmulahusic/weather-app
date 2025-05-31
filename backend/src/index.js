@@ -221,13 +221,13 @@ function applyFallbackMatches(query, results, addIfValid) {
 
 
 app.post('/add', async (req, res) => {
-  const { token, name } = req.body;
+  const { token, id } = req.body;
   const { user, pb } = await getUser(token);
 
   if (!user) return res.status(401).json({ error: 'Invalid token' });
 
   const existingCities = user.homepage || [];
-  const entry = await getCityData(name);
+  const entry = await getCityData(id);
 
   if (!entry) return res.status(404).json({ error: 'Stadt nicht gefunden' });
 
