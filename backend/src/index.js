@@ -4,6 +4,7 @@ import cors from 'cors';
 import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import 'dotenv/config';
+import cities from '../data/cities.json';
 
 // Fix für Node < v18 (damit fetch funktioniert)
 if (!globalThis.fetch) {
@@ -37,41 +38,41 @@ async function waitUntilUpdateFinished(alias) {
 }
 
 function mapWeatherDescription(desc) {
-const description = desc.toLowerCase();
+  const description = desc.toLowerCase();
 
-if (description.includes('thunderstorm')) {
-return description.includes('rain') ? 'thunder_rain' : 'thunder';
-}
+  if (description.includes('thunderstorm')) {
+    return description.includes('rain') ? 'thunder_rain' : 'thunder';
+  }
 
-if (description.includes('snow') || description.includes('sleet') || description.includes('blizzard')) {
-return 'snowing';
-}
+  if (description.includes('snow') || description.includes('sleet') || description.includes('blizzard')) {
+    return 'snowing';
+  }
 
-if (description.includes('rain') || description.includes('drizzle')) {
-return 'rainy';
-}
+  if (description.includes('rain') || description.includes('drizzle')) {
+    return 'rainy';
+  }
 
-if (
-description.includes('few clouds') ||
-description.includes('scattered clouds') ||
-description.includes('broken clouds')
-) {
-return 'sunny_cloudy';
-}
+  if (
+    description.includes('few clouds') ||
+    description.includes('scattered clouds') ||
+    description.includes('broken clouds')
+  ) {
+    return 'sunny_cloudy';
+  }
 
-if (
-description.includes('clouds') ||
-description.includes('overcast')
-) {
-return 'cloudy';
-}
+  if (
+    description.includes('clouds') ||
+    description.includes('overcast')
+  ) {
+    return 'cloudy';
+  }
 
-if (description.includes('clear')) {
-return 'sunny';
-}
+  if (description.includes('clear')) {
+    return 'sunny';
+  }
 
-// fallback (just in case)
-return 'cloudy';
+  // fallback (just in case)
+  return 'cloudy';
 }
 
 // Methods
@@ -79,14 +80,14 @@ return 'cloudy';
 async function getCityData(city) {
   const pb = createPB();
   const entries = await pb.collection('cities').getFullList();
-  let cityEntry = null; 
+  let cityEntry = null;
 
-for (const entry of entries) {
-  if (entry.alias.includes(city)) {
-    cityEntry = entry;
-    break;
+  for (const entry of entries) {
+    if (entry.alias.includes(city)) {
+      cityEntry = entry;
+      break;
+    }
   }
-}
 
   return cityEntry;
 
@@ -101,10 +102,11 @@ async function getUser(token) {
     return null;
   }
   const user = await pb.collection('users').authRefresh();
-  return { pb, user: user.record };}
+  return { pb, user: user.record };
+}
 
 async function getUserLocations(token) {
-  const {user, pb} = await getUser(token);
+  const { user, pb } = await getUser(token);
   if (!user) {
     return { error: 'Invalid token or user not found' };
   }
@@ -145,9 +147,67 @@ async function loginUser(email, password) {
 
 // API endpoints
 
+app.get('/api/search', (req, res) => {
+  const query = (req.query.query || '').toLowerCase();
+
+  if (query.length < 2) {
+    return res.json([]);
+  }
+
+  const seen = new Set();
+  const results = [];
+
+  const addIfValid = (city) => {
+    const label = `${city.name}, ${city.country}`;
+    if (!seen.has(label)) {
+      seen.add(label);
+      results.push({
+        label,
+        name: city.name,
+        id: city.id // <-- Stelle sicher, dass `city.id` im JSON existiert
+      });
+    }
+  };
+
+  // 1. Exact match
+  for (const city of cities) {
+    if (city.name.toLowerCase() === query) {
+      addIfValid(city);
+    }
+    if (results.length >= 8) return res.json(results);
+  }
+
+  // 2. +1 bis +4 Buchstaben Matches
+  for (let extra = 1; extra <= 4; extra++) {
+    for (const city of cities) {
+      const name = city.name.toLowerCase();
+      if (name.startsWith(query) && name.length === query.length + extra) {
+        addIfValid(city);
+      }
+      if (results.length >= 8) return res.json(results);
+    }
+  }
+
+  // 3. Andere StartsWith-Treffer (max. 3)
+  let fallbackCount = 0;
+  for (const city of cities) {
+    const name = city.name.toLowerCase();
+    if (name.startsWith(query) && name.length > query.length + 4) {
+      addIfValid(city);
+      fallbackCount++;
+    }
+    if (results.length >= 8 || fallbackCount >= 3) {
+      return res.json(results.slice(0, 8));
+    }
+  }
+
+  res.json(results.slice(0, 8));
+});
+
+
 app.post('/add', async (req, res) => {
   const { token, name } = req.body;
-  const {user, pb} = await getUser(token);
+  const { user, pb } = await getUser(token);
 
   if (!user) return res.status(401).json({ error: 'Invalid token' });
 
@@ -245,7 +305,7 @@ app.post('/search', async (req, res) => {
 app.post('/update', async (req, res) => {
   const { token, cities } = req.body;
 
-  const {user, pb} = await getUser(token);
+  const { user, pb } = await getUser(token);
   if (!user) return res.status(401).json({ error: 'Invalid token' });
 
   let homepage = [];
@@ -277,7 +337,7 @@ async function startCollector(city) {
 
   collectors[city] = { proc, userCount: 1, ttl: 2 };
   console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
-  
+
   return true;
 
 }
@@ -286,11 +346,11 @@ function stopCollector(city) {
   const entry = collectors[city];
   if (!entry) return false;
 
-  if(entry.userCount === 1 ){
+  if (entry.userCount === 1) {
     entry.proc.kill('SIGTERM');
     delete collectors[city];
     console.log(`Collector für ${city} gestoppt.`);
-  }else{
+  } else {
     collectors[city].userCount -= 1;
   }
 
@@ -300,7 +360,7 @@ function stopCollector(city) {
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
 
-  const {alias, temperature, description,  city } = req.body;
+  const { alias, temperature, description, city } = req.body;
 
   if (!city || temperature === undefined || !description) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
@@ -308,15 +368,15 @@ app.post('/cities', async (req, res) => {
   try {
     let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
 
-    if(cityEntry){
-        let aliases = cityEntry.alias;
-        if (!aliases.includes(alias)){
-          aliases.push(alias);
-        }
+    if (cityEntry) {
+      let aliases = cityEntry.alias;
+      if (!aliases.includes(alias)) {
+        aliases.push(alias);
+      }
 
 
-        await pbAdmin.collection('cities').update(cityEntry.id, {
-        name :city,
+      await pbAdmin.collection('cities').update(cityEntry.id, {
+        name: city,
         temperature,
         description: mapWeatherDescription(description),
         alias: aliases,
@@ -326,17 +386,17 @@ app.post('/cities', async (req, res) => {
 
       stopCollector(alias);
       res.json({ success: true });
-    }else{
+    } else {
       let aliases = [];
-      if (city === alias ){
+      if (city === alias) {
         aliases.push(city);
-      }else{
+      } else {
         aliases.push(city, alias);
       }
 
 
       await pbAdmin.collection('cities').create({
-        name :city,
+        name: city,
         temperature,
         description: mapWeatherDescription(description),
         alias: aliases,
@@ -345,7 +405,7 @@ app.post('/cities', async (req, res) => {
       updateQueued = updateQueued.filter(item => item !== alias);
 
       res.json({ success: true });
-    } 
+    }
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

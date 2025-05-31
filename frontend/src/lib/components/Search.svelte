@@ -5,16 +5,20 @@
 	let newCity: string;
 	let showResult: boolean = false;
 	let resultCity = { name: '', temperature: 0, description: '' };
+	let resultList: { label: string; name: string; id: number }[] = [];
+	let isSearch: boolean = false;
 
 	export let cancelSearch: () => void;
 	export let updateList: () => void;
 
 	function searchCity() {
 		handleSearch(newCity);
+		isSearch = true;
 		showResult = true;
 	}
 
 	function resetSearch() {
+		resultList = [];
 		showResult = false;
 		newCity = '';
 	}
@@ -47,12 +51,39 @@
 				throw new Error('Kein pb_token im localStorage gefunden');
 			}
 
+			const response = await fetch(
+				'http://localhost:3001/api/search?query=' + encodeURIComponent(name),
+				{
+					method: 'GET',
+					headers: {
+						'Content-Type': 'application/json'
+					}
+				}
+			);
+
+			if (!response.ok) {
+				throw new Error(`Server error: ${response.status}`);
+			}
+			resultList = await response.json();
+			//resultCity = result;
+		} catch (error) {
+			console.error('Fehler beim Laden der Liste:', error);
+		}
+	}
+
+	async function getCity(id: number) {
+		try {
+			const token = localStorage.getItem('pb_token');
+			if (!token) {
+				throw new Error('Kein pb_token im localStorage gefunden');
+			}
+
 			const response = await fetch('http://localhost:3001/search', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify({ token, city: name })
+				body: JSON.stringify({ id })
 			});
 
 			if (!response.ok) {
@@ -106,18 +137,33 @@
 				</button>
 			</div>
 		{:else}
-			<div class="mt-4">
-				<WeatherTile
-					city={resultCity.name}
-					temperature={resultCity.temperature}
-					isFav={false}
-					descr={resultCity.description}
-					isPreview={true}
-					onDelete={() => {}}
-					onFav={() => {}}
-				/>
-			</div>
-
+			{#if isSearch}
+				{#each resultList as result (result.id)}
+					<button
+						type="button"
+						class="mb-2 w-full rounded bg-blue-200 px-4 py-2 text-left text-black shadow hover:bg-blue-300"
+						class:selected={() => {}}
+						on:click={() => {
+							console.log(result);
+							getCity(result.id);
+						}}
+					>
+						{result.label}
+					</button>
+				{/each}
+			{:else}
+				<div class="mt-4">
+					<WeatherTile
+						city={resultCity.name}
+						temperature={resultCity.temperature}
+						isFav={false}
+						descr={resultCity.description}
+						isPreview={true}
+						onDelete={() => {}}
+						onFav={() => {}}
+					/>
+				</div>
+			{/if}
 			<div class="mt-4 flex justify-end gap-4">
 				<button
 					on:click={resetSearch}
