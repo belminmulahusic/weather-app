@@ -6,7 +6,7 @@
 import fetch from 'node-fetch';
 
 // Stadtname MUSS übergeben werden (kein Default!)
-const city = process.argv[2] || process.env.CITY;
+const city = Number(process.argv[2]) || process.env.CITY;
 const apiKey = process.env.OPENWEATHER_API_KEY; // Dein OpenWeatherMap-API-Key (Pflicht!)
 const verwaltungURL = process.env.VERWALTUNG_URL || 'http://localhost:3001'; // Standard: Verwaltung läuft lokal auf 3001
 

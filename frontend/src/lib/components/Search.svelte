@@ -89,6 +89,7 @@
 			if (!response.ok) {
 				throw new Error(`Server error: ${response.status}`);
 			}
+			isSearch = false;
 			const result = await response.json();
 			resultCity = result;
 		} catch (error) {

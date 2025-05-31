@@ -5,7 +5,7 @@ import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import 'dotenv/config';
 import fs from 'fs';
-const cities = JSON.parse(fs.readFileSync('./data/cities.json', 'utf-8'));
+const citiesList = JSON.parse(fs.readFileSync('./data/cities.json', 'utf-8'));
 
 // Fix für Node < v18 (damit fetch funktioniert)
 if (!globalThis.fetch) {
@@ -18,7 +18,7 @@ app.use(cors());
 
 const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
-let updateQueued = [];
+let updateQueued  = [];
 //Methods
 
 function createPB() {
@@ -172,7 +172,7 @@ app.get('/api/search', (req, res) => {
   };
 
   // 1. Exact match
-  for (const city of cities) {
+  for (const city of citiesList) {
     if (city.name.toLowerCase() === query) {
       addIfValid(city);
     }
@@ -181,7 +181,7 @@ app.get('/api/search', (req, res) => {
 
   // 2. +1 bis +4 Buchstaben Matches
   for (let extra = 1; extra <= 4; extra++) {
-    for (const city of cities) {
+    for (const city of citiesList) {
       const name = city.name.toLowerCase();
       if (name.startsWith(query) && name.length === query.length + extra) {
         addIfValid(city);
@@ -192,7 +192,7 @@ app.get('/api/search', (req, res) => {
 
   // 3. Andere StartsWith-Treffer (max. 3)
   let fallbackCount = 0;
-  for (const city of cities) {
+  for (const city of citiesList) {
     const name = city.name.toLowerCase();
     if (name.startsWith(query) && name.length > query.length + 4) {
       addIfValid(city);
