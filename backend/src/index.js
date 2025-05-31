@@ -4,7 +4,8 @@ import cors from 'cors';
 import { spawn } from 'child_process';
 import fetch from 'node-fetch';
 import 'dotenv/config';
-import cities from '../data/cities.json';
+import fs from 'fs';
+const cities = JSON.parse(fs.readFileSync('./data/cities.json', 'utf-8'));
 
 // Fix für Node < v18 (damit fetch funktioniert)
 if (!globalThis.fetch) {
@@ -31,8 +32,8 @@ function createPBWithToken(token) {
   return pb;
 }
 
-async function waitUntilUpdateFinished(alias) {
-  while (updateQueued.includes(alias)) {
+async function waitUntilUpdateFinished(id) {
+  while (updateQueued.includes(id)) {
     await new Promise(resolve => setTimeout(resolve, 100)); // 100 ms warten
   }
 }
@@ -77,13 +78,13 @@ function mapWeatherDescription(desc) {
 
 // Methods
 
-async function getCityData(city) {
+async function getCityData(id) {
   const pb = createPB();
   const entries = await pb.collection('cities').getFullList();
   let cityEntry = null;
 
   for (const entry of entries) {
-    if (entry.alias.includes(city)) {
+    if (entry.cityId == id) {
       cityEntry = entry;
       break;
     }
@@ -123,6 +124,7 @@ async function getUserLocations(token) {
 
   return {
     locations: cities.map(city => ({
+      cityId: city.cityId,
       name: city.name,
       temperature: city.temperature,
       description: city.description,
@@ -274,27 +276,28 @@ app.post('/register', async (req, res) => {
 });
 
 app.post('/search', async (req, res) => {
-  let { city } = req.body;
+  let { id } = req.body;
 
-  if (!city) {
-    return res.status(400).json({ error: 'Please specify a city' });
+  if (!id) {
+    return res.status(400).json({ error: 'Please specify an id' });
   }
 
-  city = city.charAt(0).toUpperCase() + String(city).slice(1);
-  updateQueued.push(city);
-  let cityData = await getCityData(city);
+  updateQueued.push(id);
+  let cityData = await getCityData(id);
   if (cityData) {
     return res.status(200).json({
+      cityId: id,
       name: cityData.name,
       temperature: cityData.temperature,
       description: cityData.description
     });
   } else {
-    await startCollector(city);
+    await startCollector(id);
 
-    await waitUntilUpdateFinished(city);
-    cityData = await getCityData(city);
+    await waitUntilUpdateFinished(id);
+    cityData = await getCityData(id);
     return res.status(200).json({
+      cityId: id,
       name: cityData.name,
       temperature: cityData.temperature,
       description: cityData.description
@@ -360,49 +363,38 @@ function stopCollector(city) {
 // Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
 app.post('/cities', async (req, res) => {
 
-  const { alias, temperature, description, city } = req.body;
+  const { cityId, temperature, description, city } = req.body;
+  console.log('cityID: '+cityId);
 
-  if (!city || temperature === undefined || !description) {
+  if (!city || temperature === undefined || !description || !cityId) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
   }
   try {
-    let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`name="${city}"`).catch(() => null);
+    let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`cityId="${cityId}"`).catch(() => null);
 
     if (cityEntry) {
-      let aliases = cityEntry.alias;
-      if (!aliases.includes(alias)) {
-        aliases.push(alias);
-      }
-
 
       await pbAdmin.collection('cities').update(cityEntry.id, {
         name: city,
+        cityId: cityId,
         temperature,
         description: mapWeatherDescription(description),
-        alias: aliases,
         timestamp: new Date().toISOString()
       });
-      updateQueued = updateQueued.filter(item => item !== alias);
+      updateQueued = updateQueued.filter(item => item !== cityId);
 
-      stopCollector(alias);
+      stopCollector(cityId);
       res.json({ success: true });
     } else {
-      let aliases = [];
-      if (city === alias) {
-        aliases.push(city);
-      } else {
-        aliases.push(city, alias);
-      }
-
 
       await pbAdmin.collection('cities').create({
         name: city,
+        cityId: cityId,
         temperature,
         description: mapWeatherDescription(description),
-        alias: aliases,
         timestamp: new Date().toISOString()
       });
-      updateQueued = updateQueued.filter(item => item !== alias);
+      updateQueued = updateQueued.filter(item => item !== cityId);
 
       res.json({ success: true });
     }
