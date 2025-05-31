@@ -156,6 +156,11 @@ app.get('/api/search', (req, res) => {
     return res.json([]);
   }
 
+  const results = searchCities(query);
+  res.json(results.slice(0, 8));
+});
+
+function searchCities(query) {
   const seen = new Set();
   const results = [];
 
@@ -166,31 +171,43 @@ app.get('/api/search', (req, res) => {
       results.push({
         label,
         name: city.name,
-        id: city.id // <-- Stelle sicher, dass `city.id` im JSON existiert
+        id: city.id,
       });
     }
   };
 
-  // 1. Exact match
+  applyExactMatches(query, results, addIfValid);
+  if (results.length >= 8) return results;
+
+  applyPartialMatches(query, results, addIfValid);
+  if (results.length >= 8) return results;
+
+  applyFallbackMatches(query, results, addIfValid);
+  return results;
+}
+
+function applyExactMatches(query, results, addIfValid) {
   for (const city of citiesList) {
     if (city.name.toLowerCase() === query) {
       addIfValid(city);
     }
-    if (results.length >= 8) return res.json(results);
+    if (results.length >= 8) break;
   }
+}
 
-  // 2. +1 bis +4 Buchstaben Matches
+function applyPartialMatches(query, results, addIfValid) {
   for (let extra = 1; extra <= 4; extra++) {
     for (const city of citiesList) {
       const name = city.name.toLowerCase();
       if (name.startsWith(query) && name.length === query.length + extra) {
         addIfValid(city);
       }
-      if (results.length >= 8) return res.json(results);
+      if (results.length >= 8) return;
     }
   }
+}
 
-  // 3. Andere StartsWith-Treffer (max. 3)
+function applyFallbackMatches(query, results, addIfValid) {
   let fallbackCount = 0;
   for (const city of citiesList) {
     const name = city.name.toLowerCase();
@@ -198,13 +215,9 @@ app.get('/api/search', (req, res) => {
       addIfValid(city);
       fallbackCount++;
     }
-    if (results.length >= 8 || fallbackCount >= 3) {
-      return res.json(results.slice(0, 8));
-    }
+    if (results.length >= 8 || fallbackCount >= 3) break;
   }
-
-  res.json(results.slice(0, 8));
-});
+}
 
 
 app.post('/add', async (req, res) => {
