@@ -17,7 +17,7 @@
 		<button
 			on:click={onAdd}
 			class="rounded-xl bg-green-500 px-4 py-2 font-semibold text-white shadow-lg transition duration-300 ease-in-out hover:bg-green-600"
-			>Add New Place
+			>Add new city
 		</button>
 
 		<button
@@ -25,19 +25,21 @@
 				onToggleFav();
 				showFav = !showFav;
 			}}
-			class="flex items-center space-x-2 rounded-xl px-4 py-2 font-semibold transition-all duration-200"
+			class="flex items-center space-x-2 rounded-xl px-4 py-2 font-semibold text-white transition-all duration-200"
 			class:hover:none={showFav}
-			class:hover:bg-red-500={!showFav}
-			class:bg-red-700={showFav}
-			class:bg-red-400={!showFav}
+			class:hover:bg-amber-500={!showFav}
+			class:bg-amber-600={showFav}
+			class:bg-amber-400={!showFav}
 			class:shadow-inner={showFav}
 			class:shadow-lg={!showFav}
-			class:translate-y-[1px]={showFav}>Favourites</button
+			class:translate-y-[1px]={showFav}
 		>
+			Favourites
+		</button>
 
 		<button
 			on:click={logout}
-			class="flex items-center space-x-2 rounded-xl bg-[#e1d700] px-4 py-2 font-semibold transition-all duration-200 hover:bg-[#bcb400]"
+			class="flex items-center space-x-2 rounded-xl bg-red-400 px-4 py-2 font-semibold transition-all duration-200 hover:bg-red-600"
 			>Logout</button
 		>
 	</div>
