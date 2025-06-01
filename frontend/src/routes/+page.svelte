@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import NavBar from '$lib/components/NavBar.svelte';
 	import WeatherTile from '$lib/components/WeatherTile.svelte';

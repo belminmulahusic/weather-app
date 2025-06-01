@@ -20,69 +20,67 @@
 	}
 
 	function validateRegisterInput() {
-	if (!username || username.trim().length === 0) {
-		errorMessage = 'Username cannot be empty.';
-		displayError = true;
-		return false;
-	}
-
-	if (!email || email.trim().length === 0) {
-		errorMessage = 'Email cannot be empty.';
-		displayError = true;
-		return false;
-	}
-
-	if (!password || password.trim().length === 0) {
-		errorMessage = 'Password cannot be empty.';
-		displayError = true;
-		return false;
-	}
-
-	if (password.trim().length < 5) {
-		errorMessage = 'Password must be at least 5 characters long.';
-		displayError = true;
-		return false;
-	}
-
-	displayError = false;
-	return true;
-}
-
-
-async function register() {
-	if (!validateRegisterInput()) {
-		return;
-	}
-
-	try {
-		const res = await fetch('http://localhost:3001/register', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				username: username.trim(),
-				email: email.trim(),
-				password: password.trim()
-			})
-		});
-
-		if (!res.ok) {
-			const error = await res.text();
-			errorMessage = 'Registration failed: ' + error;
+		if (!username || username.trim().length === 0) {
+			errorMessage = 'Username cannot be empty.';
 			displayError = true;
+			return false;
+		}
+
+		if (!email || email.trim().length === 0) {
+			errorMessage = 'Email cannot be empty.';
+			displayError = true;
+			return false;
+		}
+
+		if (!password || password.trim().length === 0) {
+			errorMessage = 'Password cannot be empty.';
+			displayError = true;
+			return false;
+		}
+
+		if (password.trim().length < 5) {
+			errorMessage = 'Password must be at least 5 characters long.';
+			displayError = true;
+			return false;
+		}
+
+		displayError = false;
+		return true;
+	}
+
+	async function register() {
+		if (!validateRegisterInput()) {
 			return;
 		}
 
-		const data = await res.json();
-		localStorage.setItem('pb_token', data.token);
-		goto('/');
-	} catch (err) {
-		errorMessage = 'Registration error: ' + err;
-		displayError = true;
-	}
-}
+		try {
+			const res = await fetch('http://localhost:3001/register', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({
+					username: username.trim(),
+					email: email.trim(),
+					password: password.trim()
+				})
+			});
 
+			if (!res.ok) {
+				const error = await res.text();
+				errorMessage = 'Registration failed: ' + error;
+				displayError = true;
+				return;
+			}
+
+			const data = await res.json();
+			localStorage.setItem('pb_token', data.token);
+			goto('/');
+		} catch (err) {
+			errorMessage = 'Registration error: ' + err;
+			displayError = true;
+		}
+	}
 
 	async function login() {
 		try {
@@ -140,10 +138,10 @@ async function register() {
 					required
 				/>
 				{#if displayError}
-	<p class="mb-4 rounded bg-red-200 px-4 py-2 text-center text-sm text-red-800 shadow">
-		{errorMessage}
-	</p>
-{/if}
+					<p class="mb-4 rounded bg-red-200 px-4 py-2 text-center text-sm text-red-800 shadow">
+						{errorMessage}
+					</p>
+				{/if}
 
 				<button
 					type="submit"
