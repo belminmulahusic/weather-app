@@ -199,8 +199,8 @@ async function getUser(token) {
   try {
     const user = await pb.collection('users').authRefresh();
     return { pb, user: user.record };
-  } catch (_) {
-    throw new Error('Ungültiger Token – AuthStore nicht gültig');
+  } catch (err) {
+    throw new Error('Ungültiger Token – AuthStore nicht gültig', err.message);
   }
 }
 
