@@ -1,25 +1,59 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
+	/**
+	 * Name der Stadt, die angezeigt wird
+	 */
 	export let city: string;
+
+	/**
+	 * Temperatur der Stadt in Grad Celsius
+	 */
 	export let temperature: number;
+
+	/**
+	 * Gibt an, ob die Stadt ein Favorit ist
+	 */
 	export let isFav: boolean;
+
+	/**
+	 * Beschreibung des aktuellen Wetters, z. B. "sunny", "cloudy", etc.
+	 */
 	export let descr: string;
+
+	/**
+	 * Gibt an, ob die Komponente nur als Vorschau dient (z. B. in der Suche)
+	 * Verhindert Anzeige der Buttons für Löschen/Favorit
+	 */
+
 	export let isPreview: boolean;
 
+	/**
+	 * Callback-Funktion zum Entfernen der Stadt (z. B. aus Favoritenliste)
+	 */
+
 	export let onDelete: (name: string) => void;
+
+	/**
+	 * Callback-Funktion zum Hinzufügen oder Entfernen aus den Favoriten
+	 */
 	export let onFav: (name: string) => void;
 
+	/**
+	 * Mapping zwischen Wetterbeschreibung und dem dazugehörigen Icon-Pfad
+	 */
 	const iconMap: Record<string, string> = {
 		sunny: './icons/sunny.png',
 		cloudy: './icons/cloudy.png',
 		rainy: './icons/rainy.png',
-
 		sunny_cloudy: './icons/sunny_cloudy.png',
 		snowing: './icons/snowing.png',
 		thunder: './icons/thunder.png',
 		thunder_rain: './icons/thunder_rain.png'
 	};
 
+	/**
+	 * Dynamisch berechneter Pfad zum Icon basierend auf der Wetterbeschreibung
+	 */
 	$: description_src = iconMap[descr];
 </script>
 
