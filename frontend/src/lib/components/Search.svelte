@@ -8,6 +8,7 @@
 	let resultList: { label: string; name: string; id: number }[] = [];
 	let isSearch: boolean = false;
 	let selectedCityId: number;
+	let noCityFound: boolean = false;
 
 	export let cancelSearch: () => void;
 	export let updateList: () => void;
@@ -22,6 +23,7 @@
 		resultList = [];
 		showResult = false;
 		newCity = '';
+		noCityFound = false;
 	}
 
 	async function addCity(id: number) {
@@ -66,6 +68,7 @@
 				throw new Error(`Server error: ${response.status}`);
 			}
 			resultList = await response.json();
+			if (resultList.length <= 0) noCityFound = true;
 			//resultCity = result;
 		} catch (error) {
 			console.error('Fehler beim Laden der Liste:', error);
@@ -140,19 +143,28 @@
 			</div>
 		{:else}
 			{#if isSearch}
-				{#each resultList as result (result.id)}
-					<button
-						type="button"
-						class="mb-2 w-full rounded bg-blue-200 px-4 py-2 text-left text-black shadow hover:bg-blue-300"
-						class:selected={() => {}}
-						on:click={() => {
-							selectedCityId = result.id;
-							getCity(result.id);
-						}}
+				{#if noCityFound}
+					<p
+						in:fade={{ duration: 300, delay: 300 }}
+						class="rounded bg-red-200 p-3 text-center text-red-800 shadow"
 					>
-						{result.label}
-					</button>
-				{/each}
+						No results found. Please check the entered city name.
+					</p>
+				{:else}
+					{#each resultList as result (result.id)}
+						<button
+							type="button"
+							class="mb-2 w-full rounded bg-blue-200 px-4 py-2 text-left text-black shadow hover:bg-blue-300"
+							class:selected={() => {}}
+							on:click={() => {
+								selectedCityId = result.id;
+								getCity(result.id);
+							}}
+						>
+							{result.label}
+						</button>
+					{/each}
+				{/if}
 			{:else}
 				<div class="mt-4">
 					<WeatherTile
