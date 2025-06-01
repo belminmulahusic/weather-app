@@ -16,7 +16,7 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-const pbAdmin = new PocketBase('http://127.0.0.1:8090');
+const pbAdmin = new PocketBase('http://pocketbase:8090');
 const collectors = {}; // Collector Instanz
 let updateQueued = [];
 
@@ -44,7 +44,7 @@ process.on('SIGTERM', () => {
 // Erstellt eine neue PocketBase-Instanz.
 
 function createPB() {
-  return new PocketBase('http://localhost:8090');
+  return new PocketBase('http://pocketbase:8090');
 }
 
 // Erstellt eine PocketBase-Instanz mit gespeicherten Authentifizierungsdaten.
@@ -93,7 +93,7 @@ async function startCollector(id) {
     return false; // Collector läuft bei anderem Nutzer
   }
 
-  const proc = spawn('node', ['../collector-service/src/collector.js', id], {
+  const proc = spawn('node', ['src/collector/collector.js', id], {
     env: { ...process.env },
     stdio: 'inherit'
   });
@@ -516,9 +516,29 @@ app.post('/cities', async (req, res) => {
 // ----------- Main Start (Admin Login) -----------
 
 // Führt die Hauptlogik zum Starten des Servers und Admin-Login aus.
+async function waitForPocketbase(url, maxTries = 30, delay = 2000) {
+  let tries = 0;
+  while (tries < maxTries) {
+    try {
+      const res = await fetch(url);
+      if (res.status === 200 || res.status === 401) {  // <-- Hier geändert!
+        console.log('Pocketbase ist erreichbar!');
+        return;
+      }
+    } catch (e) {
+      // Pocketbase nicht erreichbar, einfach weiter versuchen
+    }
+    tries++;
+    console.log(`Pocketbase noch nicht bereit, versuche es erneut... (${tries}/${maxTries})`);
+    await new Promise(res => setTimeout(res, delay));
+  }
+  throw new Error('Pocketbase nicht rechtzeitig gestartet!');
+}
+
 
 async function main() {
   // Admin-Login beim Serverstart
+  await waitForPocketbase('http://pocketbase:8090/api/collections');
   try {
     // Fallback: Login mit E-Mail/Passwort (z.B. zum Token-Generieren)
     await pbAdmin.admins.authWithPassword(
