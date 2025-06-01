@@ -23,9 +23,14 @@ let updateQueued = [];
 
 // Stoppt alle laufenden Collector-Prozesse.
 
-function stopAllCollectors() {
-  for (const city in collectors) {
-    stopCollector(city);
+async function stopAllCollectors(token) {
+  const { user, pb } = await getUser(token);
+  const userId = typeof user === 'string' ? user : user.id;
+  const fullUser = await pb.collection('users').getOne(userId, { expand: 'homepage' });
+
+  const homepageCities = fullUser.expand.homepage || [];
+  for (const city of homepageCities) {
+    stopCollector(city.cityId);
   }
 }
 
@@ -107,9 +112,9 @@ async function startCollector(id) {
 // Stoppt einen Collector-Prozess für eine bestimmte Stadt.
 
 function stopCollector(city) {
+
   const entry = collectors[city];
   if (!entry) return false;
-
   if (entry.userCount === 1) {
     entry.proc.kill('SIGTERM');
     delete collectors[city];
@@ -355,6 +360,12 @@ app.post('/add', async (req, res) => {
   return res.status(200).json({});
 });
 
+app.post('/logout', async (req, res) => {
+  const { token } = req.body;
+  stopAllCollectors(token);
+  res.status(200).json({});
+});
+
 // Holt die gespeicherte Stadtliste (homepage) des Nutzers und startet ggf. notwendige Collector-Prozesse.
 
 app.post('/getlist', async (req, res) => {
@@ -406,14 +417,18 @@ app.post('/register', async (req, res) => {
   if (!username || !email || !password) {
     return res.status(400).json({ error: 'No email, username or password!' });
   }
-
-  const pb = createPB();
-  await pb.collection('users').create({
-    username,
-    email,
-    password,
-    passwordConfirm: password
-  });
+  try{
+    const pb = createPB();
+    await pb.collection('users').create({
+      username,
+      email,
+      password,
+      passwordConfirm: password
+    });
+  }catch(error){
+    console.error(error);
+    res.status(404).json('User not found or incorrect credentials' );
+  }
 
   const user = await loginUser(email, password);
   if (user?.token) {

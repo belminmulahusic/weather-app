@@ -21,9 +21,25 @@
 	 * Löscht den Authentifizierungs-Token aus dem localStorage, signalisiert es dem
 	 * Backend und leitet zur Login-Seite um
 	 */
-	function logout() {
-		localStorage.removeItem('pb_token');
-		goto('/login');
+	async function logout() {
+		try {
+			const token = localStorage.getItem('pb_token');
+			const response = await fetch('http://localhost:3001/logout', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ token })
+			});
+
+			if (!response.ok) {
+				throw new Error(`Server error: ${response.status}`);
+			}
+			localStorage.removeItem('pb_token');
+			goto('/login');
+		} catch (error) {
+			console.error('Fehler beim logout:', error);
+		}
 	}
 </script>
 
