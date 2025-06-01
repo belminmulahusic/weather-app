@@ -9,7 +9,7 @@ lint:
   script:
     - cd frontend && npm ci && npm run lint
     - cd ../backend && npm ci && npm run lint
-    - cd ../collector-service && npm ci && npm run lint
+    #- cd ../collector-service && npm ci && npm run lint nicht mehr benötigt, da Collector durch die Containersierung im Backend gescannt wird
 
 sonarqube-backend:
   stage: sonarqube
