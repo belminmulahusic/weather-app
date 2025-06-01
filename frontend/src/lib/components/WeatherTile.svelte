@@ -31,7 +31,7 @@
 >
 	<div class="relative h-full w-full">
 		<div class="absolute top-2 right-24 left-2 truncate text-2xl font-bold text-white">{city}</div>
-		<div class="absolute bottom-2 left-2 text-2xl font-bold text-white">{temperature} °C</div>
+		<div class="absolute bottom-2 left-2 text-2xl font-bold text-white">{temperature.toFixed(1)} °C</div>
 		{#if !isPreview}
 			<button
 				on:click={() => onFav(city)}

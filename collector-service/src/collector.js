@@ -58,7 +58,7 @@ async function fetchAndSendWeather() {
 }
 
 // Alle 5 Minuten (300.000 ms) aufrufen
-setInterval(fetchAndSendWeather, 5 * 60 * 1000);
+setInterval(fetchAndSendWeather, 15 * 60 * 1000);
 // Beim Start sofort einmal ausführen
 fetchAndSendWeather();
 
