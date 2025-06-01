@@ -1,13 +1,41 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+
+	/**
+	 * Gibt an, ob das Registrierungsformular angezeigt wird
+	 */
 	let isRegistering = false;
+
+	/**
+	 * Benutzername für Registrierung
+	 */
 	let username: string;
+
+	/**
+	 * Passwort für Registrierung oder Login
+	 */
 	let password: string;
+
+	/**
+	 * E-Mail-Adresse für Registrierung oder Login
+	 */
 	let email: string;
+
+	/**
+	 * Fehlermeldung zur Anzeige im UI
+	 */
 	let errorMessage: string = '';
+
+	/**
+	 * Gibt an, ob die Fehlermeldung angezeigt wird
+	 */
 	let displayError: boolean = false;
 
+	/**
+	 * Bei Komponenteneinbindung prüfen, ob bereits ein gültiges Token im LocalStorage vorhanden ist.
+	 * Falls ja, automatische Weiterleitung zur Startseite.
+	 */
 	onMount(() => {
 		const token = localStorage.getItem('pb_token');
 		if (token) {
@@ -15,29 +43,33 @@
 		}
 	});
 
+	/**
+	 * Wechselt zwischen Login- und Registrierungsansicht
+	 */
 	function toggleRegister() {
 		isRegistering = !isRegistering;
 	}
 
+	/**
+	 * Validiert die Eingabedaten im Registrierungsformular.
+	 * Gibt false zurück, wenn Eingaben ungültig sind.
+	 */
 	function validateRegisterInput() {
 		if (!username || username.trim().length === 0) {
 			errorMessage = 'Username cannot be empty.';
 			displayError = true;
 			return false;
 		}
-
 		if (!email || email.trim().length === 0) {
 			errorMessage = 'Email cannot be empty.';
 			displayError = true;
 			return false;
 		}
-
 		if (!password || password.trim().length === 0) {
 			errorMessage = 'Password cannot be empty.';
 			displayError = true;
 			return false;
 		}
-
 		if (password.trim().length < 5) {
 			errorMessage = 'Password must be at least 5 characters long.';
 			displayError = true;
@@ -48,10 +80,12 @@
 		return true;
 	}
 
+	/**
+	 * Führt den Registrierungsprozess durch.
+	 * Sendet die Eingaben per POST an den Server und speichert bei Erfolg das Auth-Token.
+	 */
 	async function register() {
-		if (!validateRegisterInput()) {
-			return;
-		}
+		if (!validateRegisterInput()) return;
 
 		try {
 			const res = await fetch('http://localhost:3001/register', {
@@ -82,9 +116,12 @@
 		}
 	}
 
+	/**
+	 * Führt den Login-Prozess durch.
+	 * Sendet die Login-Daten per POST und speichert bei Erfolg das Auth-Token.
+	 */
 	async function login() {
 		try {
-			// for testing purposes
 			const res = await fetch('http://localhost:3001/login', {
 				method: 'POST',
 				headers: {

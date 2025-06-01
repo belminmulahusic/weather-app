@@ -4,10 +4,25 @@
 	import NavBar from '$lib/components/NavBar.svelte';
 	import WeatherTile from '$lib/components/WeatherTile.svelte';
 	import Search from '$lib/components/Search.svelte';
+
+	/**
+	 * Steuert, ob nur Favoriten angezeigt werden sollen
+	 */
 	let showFav: boolean = false;
+
+	/**
+	 * Steuert, ob das Suchfeld angezeigt wird
+	 */
 	let showSearch: boolean = false;
+
+	/**
+	 * Gibt an, ob das Tab gerade aktiv ist (sichtbar)
+	 */
 	let isActive: boolean = true;
 
+	/**
+	 * Struktur für eine WeatherTile
+	 */
 	type Location = {
 		name: string;
 		temperature: number;
@@ -15,10 +30,17 @@
 		description: string;
 	};
 
+	/**
+	 * Liste der aktuell angezeigten Städte
+	 */
 	let cities: { locations: Location[] } = {
 		locations: []
 	};
 
+	/**
+	 * Lädt beim Start (onMount) die Liste und setzt Intervall zum regelmäßigen Abrufen.
+	 * Zusätzlich wird reagiert, wenn der Tab/Browser inaktiv wird.
+	 */
 	onMount(() => {
 		getList();
 
@@ -43,11 +65,19 @@
 		};
 	});
 
+	/**
+	 * Entfernt eine Stadt aus der Liste anhand ihres Namens
+	 * und speichert die aktualisierte Liste.
+	 */
 	function deleteCity(name: string) {
 		cities.locations = cities.locations.filter((loc) => loc.name !== name);
 		saveList();
 	}
 
+	/**
+	 * Schaltet den Favoritenstatus einer Stadt um
+	 * und speichert die Liste danach.
+	 */
 	function toggleCityFav(name: string) {
 		cities.locations = cities.locations.map((loc) => {
 			if (loc.name === name) {
@@ -61,6 +91,10 @@
 		saveList();
 	}
 
+	/**
+	 * Speichert die aktuelle Liste der Städte über eine API auf dem Server.
+	 * Verwendet den Token aus dem localStorage zur Authentifizierung.
+	 */
 	async function saveList() {
 		try {
 			const token = localStorage.getItem('pb_token');
@@ -80,6 +114,10 @@
 		}
 	}
 
+	/**
+	 * Holt die aktuelle Liste der Städte vom Server (wenn Tab aktiv ist).
+	 * Token wird aus dem localStorage gelesen.
+	 */
 	async function getList() {
 		if (isActive) {
 			try {
@@ -108,6 +146,9 @@
 		}
 	}
 
+	/**
+	 * Beendet die Suche und setzt beide Modi (Suche & Favoriten) zurück.
+	 */
 	function cancelSearch() {
 		showSearch = false;
 		showFav = false;

@@ -1,9 +1,26 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+
+	/**
+	 * Zeigt an, ob nur Favoriten angezeigt werden sollen (Dann bleibt der
+	 * gedrückt Favourites Knopf)
+	 */
 	export let showFav = false;
+
+	/**
+	 * Callback-Funktion zum Umschalten der Favoritenansicht
+	 */
 	export let onToggleFav: () => void;
+
+	/**
+	 * Callback-Funktion zum Öffnen der Suchansicht oder Hinzufügen einer neuen Stadt
+	 */
 	export let onAdd: () => void;
 
+	/**
+	 * Löscht den Authentifizierungs-Token aus dem localStorage, signalisiert es dem
+	 * Backend und leitet zur Login-Seite um
+	 */
 	function logout() {
 		localStorage.removeItem('pb_token');
 		goto('/login');

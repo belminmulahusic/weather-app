@@ -1,24 +1,67 @@
 <script lang="ts">
+	/**
+	 * Importiert die `fade`-Transition von Svelte für animiertes Ein-/Ausblenden
+	 */
 	import { fade } from 'svelte/transition';
 	import WeatherTile from './WeatherTile.svelte';
 
+	/**
+	 * Aktuell eingegebener Stadtname im Suchfeld
+	 */
 	let newCity: string;
+
+	/**
+	 * Gibt an, ob Suchergebnisse angezeigt werden sollen
+	 */
 	let showResult: boolean = false;
+
+	/**
+	 * Objekt zur Darstellung einer gefundenen Stadt mit Wetterdaten
+	 */
 	let resultCity = { name: '', temperature: 0, description: '' };
+
+	/**
+	 * Liste der Suchergebnisse, jeweils mit Label, Name und ID
+	 */
 	let resultList: { label: string; name: string; id: number }[] = [];
+
+	/**
+	 * Gibt an, ob eine Suche aktuell läuft
+	 */
 	let isSearch: boolean = false;
+
+	/**
+	 * ID der vom Nutzer ausgewählten Stadt
+	 */
 	let selectedCityId: number;
+
+	/**
+	 * Wird true, wenn die Suche keine Ergebnisse liefert
+	 */
 	let noCityFound: boolean = false;
 
+	/**
+	 * Funktion zum Abbrechen der Suche (vom Parent übergeben)
+	 */
 	export let cancelSearch: () => void;
+
+	/**
+	 * Funktion zur Aktualisierung der Städte-Liste nach dem Hinzufügen (vom Parent übergeben)
+	 */
 	export let updateList: () => void;
 
+	/**
+	 * Führt die Suche nach Städten basierend auf dem eingegebenen Namen aus
+	 */
 	function searchCity() {
 		handleSearch(newCity);
 		isSearch = true;
 		showResult = true;
 	}
 
+	/**
+	 * Setzt den Suchstatus und die Eingaben zurück
+	 */
 	function resetSearch() {
 		resultList = [];
 		showResult = false;
@@ -26,6 +69,10 @@
 		noCityFound = false;
 	}
 
+	/**
+	 * Sendet eine Anfrage zum Hinzufügen der ausgewählten Stadt
+	 * und aktualisiert anschließend die Ansicht
+	 */
 	async function addCity(id: number) {
 		try {
 			const token = localStorage.getItem('pb_token');
@@ -47,6 +94,9 @@
 		}
 	}
 
+	/**
+	 * Sucht Städte, die zum eingegebenen Namen passen, über die API
+	 */
 	async function handleSearch(name: string) {
 		try {
 			const token = localStorage.getItem('pb_token');
@@ -69,12 +119,15 @@
 			}
 			resultList = await response.json();
 			if (resultList.length <= 0) noCityFound = true;
-			//resultCity = result;
 		} catch (error) {
 			console.error('Fehler beim Laden der Liste:', error);
 		}
 	}
 
+	/**
+	 * Lädt Wetterdaten für eine bestimmte Stadt-ID von der API
+	 * und zeigt die Ergebnisse als Vorschau an
+	 */
 	async function getCity(id: number) {
 		try {
 			const token = localStorage.getItem('pb_token');
@@ -186,14 +239,16 @@
 					Back
 				</button>
 
-				<button
-					on:click={() => {
-						addCity(selectedCityId);
-					}}
-					class="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
-				>
-					Add
-				</button>
+				{#if !isSearch}
+					<button
+						on:click={() => {
+							addCity(selectedCityId);
+						}}
+						class="rounded-lg bg-green-500 px-4 py-2 text-white hover:bg-green-600"
+					>
+						Add
+					</button>
+				{/if}
 			</div>
 		{/if}
 	</div>
