@@ -18,8 +18,27 @@ app.use(cors());
 
 const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
-let updateQueued  = [];
+let updateQueued = [];
 //Methods
+
+function stopAllCollectors() {
+  for (const city in collectors) {
+    stopCollector(city);
+  }
+}
+
+process.on('SIGINT', () => {
+  console.log('\nSIGINT erhalten. Beende Backend und alle Collector-Prozesse...');
+  stopAllCollectors();
+  process.exit(0);
+});
+
+process.on('SIGTERM', () => {
+  console.log('\nSIGTERM erhalten. Beende Backend und alle Collector-Prozesse...');
+  stopAllCollectors();
+  process.exit(0);
+});
+
 
 function createPB() {
   return new PocketBase('http://localhost:8090');
@@ -30,6 +49,31 @@ function createPBWithToken(token) {
   const pb = createPB();
   pb.authStore.save(token);
   return pb;
+}
+
+function checkCollectors(cityId) {
+  for (const collector in collectors) {
+    if (collector === cityId.toString()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function resetTtl(token) {
+  const { user, pb } = await getUser(token);
+  const userId = typeof user === 'string' ? user : user.id;
+  const fullUser = await pb.collection('users').getOne(userId, { expand: 'homepage' });
+
+  const homepageCities = fullUser.expand.homepage || [];
+  for (const city of homepageCities) {
+    const cityId = city.cityId;
+    const key = cityId.toString();
+
+  if (collectors[key]) {
+    collectors[key].ttl = 2;
+    }
+  }
 }
 
 async function waitUntilUpdateFinished(id) {
@@ -121,6 +165,7 @@ async function getUserLocations(token) {
 
   const filter = cityIds.map(id => `id = "${id}"`).join(' || ');
   const cities = await pb.collection('cities').getFullList(200, { filter });
+
 
   return {
     locations: cities.map(city => ({
@@ -221,7 +266,7 @@ function applyFallbackMatches(query, results, addIfValid) {
 
 
 app.post('/add', async (req, res) => {
-  const { token, id } = req.body;
+  const { id, token } = req.body;
   const { user, pb } = await getUser(token);
 
   if (!user) return res.status(401).json({ error: 'Invalid token' });
@@ -247,6 +292,19 @@ app.post('/getlist', async (req, res) => {
   }
 
   const list = await getUserLocations(token);
+
+
+  for (const entry of list.locations) {
+
+    if (!checkCollectors(entry.cityId)) {
+      updateQueued.push(entry.cityId);
+      await startCollector(entry.cityId);
+      await waitUntilUpdateFinished(entry.cityId);
+    }
+  }
+  resetTtl(token);
+
+
   return res.status(200).json(list);
 });
 
@@ -290,32 +348,23 @@ app.post('/register', async (req, res) => {
 
 app.post('/search', async (req, res) => {
   let { id } = req.body;
-
   if (!id) {
     return res.status(400).json({ error: 'Please specify an id' });
   }
 
-  updateQueued.push(id);
-  let cityData = await getCityData(id);
-  if (cityData) {
-    return res.status(200).json({
-      cityId: id,
-      name: cityData.name,
-      temperature: cityData.temperature,
-      description: cityData.description
-    });
-  } else {
+  if (!checkCollectors(id)) {
+    updateQueued.push(id);
     await startCollector(id);
-
     await waitUntilUpdateFinished(id);
-    cityData = await getCityData(id);
-    return res.status(200).json({
-      cityId: id,
-      name: cityData.name,
-      temperature: cityData.temperature,
-      description: cityData.description
-    });
   }
+  let cityData = await getCityData(id);
+
+  return res.status(200).json({
+    cityId: id,
+    name: cityData.name,
+    temperature: cityData.temperature,
+    description: cityData.description
+  });
 });
 
 app.post('/update', async (req, res) => {
@@ -339,20 +388,19 @@ app.post('/update', async (req, res) => {
 
 // ----------- Collector Management (ohne standortId) -----------
 
-async function startCollector(city) {
-  if (!city) throw new Error('city benötigt!');
-  if (collectors[city]) {
-    collectors[city].userCount += 1;
-    return false; // Collector läuft schon
+async function startCollector(id) {
+  if (!id) throw new Error('city benötigt!');
+  if (collectors[id]) {
+    collectors[id].userCount += 1;
+    return false; // Collector läuft bei anderem Nutzer
   }
 
-  const proc = spawn('node', ['../collector-service/src/collector.js', city], {
+  const proc = spawn('node', ['../collector-service/src/collector.js', id], {
     env: { ...process.env },
     stdio: 'inherit'
   });
-
-  collectors[city] = { proc, userCount: 1, ttl: 2 };
-  console.log(`Collector für ${city} gestartet (PID: ${proc.pid})`);
+  collectors[id] = { proc, userCount: 1, ttl: 2 };
+  console.log(`Collector für ${id} gestartet (PID: ${proc.pid})`);
 
   return true;
 
@@ -377,7 +425,6 @@ function stopCollector(city) {
 app.post('/cities', async (req, res) => {
 
   const { cityId, temperature, description, city } = req.body;
-  console.log('cityID: '+cityId);
 
   if (!city || temperature === undefined || !description || !cityId) {
     return res.status(400).json({ error: 'Unvollständige Wetterdaten!' });
@@ -386,7 +433,6 @@ app.post('/cities', async (req, res) => {
     let cityEntry = await pbAdmin.collection('cities').getFirstListItem(`cityId="${cityId}"`).catch(() => null);
 
     if (cityEntry) {
-
       await pbAdmin.collection('cities').update(cityEntry.id, {
         name: city,
         cityId: cityId,
@@ -396,10 +442,8 @@ app.post('/cities', async (req, res) => {
       });
       updateQueued = updateQueued.filter(item => item !== cityId);
 
-      stopCollector(cityId);
       res.json({ success: true });
     } else {
-
       await pbAdmin.collection('cities').create({
         name: city,
         cityId: cityId,
@@ -410,6 +454,10 @@ app.post('/cities', async (req, res) => {
       updateQueued = updateQueued.filter(item => item !== cityId);
 
       res.json({ success: true });
+    }
+    collectors[cityId].ttl -= 1;
+    if (collectors[cityId].ttl == 0) {
+      stopCollector(cityId);
     }
   } catch (e) {
     res.status(500).json({ error: e.message });
