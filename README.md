@@ -30,10 +30,11 @@ docker-compose up --build
 
 ## Dokumentation (Wiki)
 
-- [App-Demo](https://gitlab.com/dein-user/wetterapp/-/wikis/Demo)
-- [Continuous Integration / Delivery](https://gitlab.com/dein-user/wetterapp/-/wikis/CICD)
-- [Systemarchitektur](https://gitlab.com/dein-user/wetterapp/-/wikis/Systemarchitektur)
-- [Systemspezifikation](https://gitlab.com/dein-user/wetterapp/-/wikis/Systemspezifikation)
+- [App-Demo](https://git.thm.de/tfsr65/WetterApp/-/wikis/home/Demo)
+- [Continuous Integration / Delivery](https://git.thm.de/tfsr65/WetterApp/-/wikis/home/CICD)
+- [Systemarchitektur](https://git.thm.de/tfsr65/WetterApp/-/wikis/home/Systemarchitektur)
+- [Systemspezifikation](https://git.thm.de/tfsr65/WetterApp/-/wikis/home/Systemspezifikation)
+- [Quellen](https://git.thm.de/tfsr65/WetterApp/-/wikis/home/Quellen)
 
 ---
 
