@@ -101,8 +101,7 @@
 			});
 
 			if (!res.ok) {
-				const error = await res.text();
-				errorMessage = 'Registration failed: ' + error;
+				errorMessage = 'Invalid Username or Email';
 				displayError = true;
 				return;
 			}
