@@ -5,6 +5,8 @@
 	let username: string;
 	let password: string;
 	let email: string;
+	let errorMessage: string = '';
+	let displayError: boolean = false;
 
 	onMount(() => {
 		const token = localStorage.getItem('pb_token');
@@ -17,29 +19,70 @@
 		isRegistering = !isRegistering;
 	}
 
-	async function register() {
-		try {
-			const res = await fetch('http://localhost:3001/register', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json'
-				},
-				body: JSON.stringify({ username, email, password })
-			});
-
-			if (!res.ok) {
-				const error = await res.text();
-				console.log('Register failed: ' + error);
-				return;
-			}
-
-			const data = await res.json();
-			localStorage.setItem('pb_token', data.token);
-			goto('/');
-		} catch (err) {
-			console.log('Register error: ' + err);
-		}
+	function validateRegisterInput() {
+	if (!username || username.trim().length === 0) {
+		errorMessage = 'Username cannot be empty.';
+		displayError = true;
+		return false;
 	}
+
+	if (!email || email.trim().length === 0) {
+		errorMessage = 'Email cannot be empty.';
+		displayError = true;
+		return false;
+	}
+
+	if (!password || password.trim().length === 0) {
+		errorMessage = 'Password cannot be empty.';
+		displayError = true;
+		return false;
+	}
+
+	if (password.trim().length < 5) {
+		errorMessage = 'Password must be at least 5 characters long.';
+		displayError = true;
+		return false;
+	}
+
+	displayError = false;
+	return true;
+}
+
+
+async function register() {
+	if (!validateRegisterInput()) {
+		return;
+	}
+
+	try {
+		const res = await fetch('http://localhost:3001/register', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({
+				username: username.trim(),
+				email: email.trim(),
+				password: password.trim()
+			})
+		});
+
+		if (!res.ok) {
+			const error = await res.text();
+			errorMessage = 'Registration failed: ' + error;
+			displayError = true;
+			return;
+		}
+
+		const data = await res.json();
+		localStorage.setItem('pb_token', data.token);
+		goto('/');
+	} catch (err) {
+		errorMessage = 'Registration error: ' + err;
+		displayError = true;
+	}
+}
+
 
 	async function login() {
 		try {
@@ -53,8 +96,8 @@
 			});
 
 			if (!res.ok) {
-				const error = await res.text();
-				console.log('Login failed: ' + error);
+				errorMessage = 'Password or Email incorrect';
+				displayError = true;
 				return;
 			}
 
@@ -96,6 +139,12 @@
 					class="mb-6 w-full rounded-md bg-[#286297FF] px-4 py-2 text-white focus:ring-2 focus:ring-blue-400 focus:outline-none"
 					required
 				/>
+				{#if displayError}
+	<p class="mb-4 rounded bg-red-200 px-4 py-2 text-center text-sm text-red-800 shadow">
+		{errorMessage}
+	</p>
+{/if}
+
 				<button
 					type="submit"
 					class="w-full rounded-md bg-[#1ABB60FF] py-2 font-semibold transition hover:bg-[#0FA24FFF]"
@@ -120,6 +169,13 @@
 					class="mb-6 w-full rounded-md bg-[#286297FF] px-4 py-2 text-white focus:ring-2 focus:ring-blue-400 focus:outline-none"
 					required
 				/>
+				{#if displayError}
+					{#if displayError}
+						<p class="mb-4 rounded bg-red-200 px-4 py-2 text-center text-sm text-red-800 shadow">
+							{errorMessage}
+						</p>
+					{/if}
+				{/if}
 				<button
 					type="submit"
 					class="w-full rounded-md bg-[#1ABB60FF] py-2 font-semibold transition hover:bg-[#0FA24FFF]"
@@ -131,7 +187,10 @@
 
 		<button
 			type="button"
-			on:click={toggleRegister}
+			on:click={() => {
+				toggleRegister();
+				displayError = false;
+			}}
 			class="text mt-4 font-semibold text-[#7AE4FFFF] transition-colors duration-300 hover:text-[#3BB7D6FF] focus:underline focus:outline-none"
 		>
 			{isRegistering ? 'Already have an account? Login' : "Don't have an account? Register"}
