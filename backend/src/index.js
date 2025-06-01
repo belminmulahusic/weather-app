@@ -19,7 +19,9 @@ app.use(cors());
 const pbAdmin = new PocketBase('http://127.0.0.1:8090');
 const collectors = {}; // Collector Instanz
 let updateQueued = [];
-//Methods
+
+
+// Stoppt alle laufenden Collector-Prozesse.
 
 function stopAllCollectors() {
   for (const city in collectors) {
@@ -39,17 +41,21 @@ process.on('SIGTERM', () => {
   process.exit(0);
 });
 
+// Erstellt eine neue PocketBase-Instanz.
 
 function createPB() {
   return new PocketBase('http://localhost:8090');
 }
 
+// Erstellt eine PocketBase-Instanz mit gespeicherten Authentifizierungsdaten.
 
 function createPBWithToken(token) {
   const pb = createPB();
   pb.authStore.save(token);
   return pb;
 }
+
+// Prüft, ob ein Collector für eine bestimmte Stadt bereits läuft.
 
 function checkCollectors(cityId) {
   for (const collector in collectors) {
@@ -59,6 +65,8 @@ function checkCollectors(cityId) {
   }
   return false;
 }
+
+// Setzt die Time-to-live (TTL) aller Collector-Prozesse zurück, die auf der Homepage des Nutzers liegen.
 
 async function resetTtl(token) {
   const { user, pb } = await getUser(token);
@@ -76,11 +84,52 @@ async function resetTtl(token) {
   }
 }
 
+// Startet einen Collector-Prozess für eine bestimmte Stadt.
+
+async function startCollector(id) {
+  if (!id) throw new Error('city benötigt!');
+  if (collectors[id]) {
+    collectors[id].userCount += 1;
+    return false; // Collector läuft bei anderem Nutzer
+  }
+
+  const proc = spawn('node', ['../collector-service/src/collector.js', id], {
+    env: { ...process.env },
+    stdio: 'inherit'
+  });
+  collectors[id] = { proc, userCount: 1, ttl: 2 };
+  console.log(`Collector für ${id} gestartet (PID: ${proc.pid})`);
+
+  return true;
+
+}
+
+// Stoppt einen Collector-Prozess für eine bestimmte Stadt.
+
+function stopCollector(city) {
+  const entry = collectors[city];
+  if (!entry) return false;
+
+  if (entry.userCount === 1) {
+    entry.proc.kill('SIGTERM');
+    delete collectors[city];
+    console.log(`Collector für ${city} gestoppt.`);
+  } else {
+    collectors[city].userCount -= 1;
+  }
+
+  return true;
+}
+
+// Wartet, bis ein Update für eine bestimmte Stadt abgeschlossen ist.
+
 async function waitUntilUpdateFinished(id) {
   while (updateQueued.includes(id)) {
     await new Promise(resolve => setTimeout(resolve, 100)); // 100 ms warten
   }
 }
+
+// Konvertiert eine Wetterbeschreibung in eine standardisierte, vereinfachte Form.
 
 function mapWeatherDescription(desc) {
   const description = desc.toLowerCase();
@@ -120,7 +169,7 @@ function mapWeatherDescription(desc) {
   return 'cloudy';
 }
 
-// Methods
+// Holt die Wetterdaten einer Stadt aus der Datenbank.
 
 async function getCityData(id) {
   const pb = createPB();
@@ -139,22 +188,33 @@ async function getCityData(id) {
 
 }
 
+// Authentifiziert den Nutzer basierend auf seinem Token.
 
 async function getUser(token) {
   const pb = createPBWithToken(token);
   if (!pb.authStore.isValid) {
-    console.log('token is not valid');
-    return null;
+    throw new Error('Ungültiger Token – AuthStore nicht gültig');
   }
-  const user = await pb.collection('users').authRefresh();
-  return { pb, user: user.record };
+
+  try {
+    const user = await pb.collection('users').authRefresh();
+    return { pb, user: user.record };
+  } catch (err) {
+    throw new Error('Ungültiger Token – AuthStore nicht gültig', err.message);
+  }
 }
 
+// Ruft die gespeicherten Städte des Nutzers ab.
+
 async function getUserLocations(token) {
-  const { user, pb } = await getUser(token);
-  if (!user) {
-    return { error: 'Invalid token or user not found' };
+
+  const result = await getUser(token);
+  if (!result) {
+    return { error: 'Nutzer nicht gefunden' };
   }
+
+  const { user, pb } = result;
+
 
   const cityIds = user.homepage || [];
   const favorite = user.favorite || [];
@@ -178,6 +238,8 @@ async function getUserLocations(token) {
   };
 }
 
+// Führt einen Login für den Nutzer durch.
+
 async function loginUser(email, password) {
   const pb = createPB();
   await pb.collection('users').authWithPassword(email, password);
@@ -192,7 +254,7 @@ async function loginUser(email, password) {
   }
 }
 
-// API endpoints
+// Sucht nach Städten anhand eines Suchstrings und gibt bis zu 8 Ergebnisse zurück.
 
 app.get('/api/search', (req, res) => {
   const query = (req.query.query || '').toLowerCase();
@@ -204,6 +266,8 @@ app.get('/api/search', (req, res) => {
   const results = searchCities(query);
   res.json(results.slice(0, 8));
 });
+
+// Sucht Städte anhand einer Abfrage.
 
 function searchCities(query) {
   const seen = new Set();
@@ -231,6 +295,8 @@ function searchCities(query) {
   return results;
 }
 
+// Fügt exakte Übereinstimmungen zu den Suchergebnissen hinzu.
+
 function applyExactMatches(query, results, addIfValid) {
   for (const city of citiesList) {
     if (city.name.toLowerCase() === query) {
@@ -239,6 +305,8 @@ function applyExactMatches(query, results, addIfValid) {
     if (results.length >= 8) break;
   }
 }
+
+// Fügt teilweise Übereinstimmungen zu den Suchergebnissen hinzu.
 
 function applyPartialMatches(query, results, addIfValid) {
   for (let extra = 1; extra <= 4; extra++) {
@@ -252,6 +320,8 @@ function applyPartialMatches(query, results, addIfValid) {
   }
 }
 
+// Fügt Fallback-Ergebnisse zu den Suchergebnissen hinzu.
+
 function applyFallbackMatches(query, results, addIfValid) {
   let fallbackCount = 0;
   for (const city of citiesList) {
@@ -264,6 +334,7 @@ function applyFallbackMatches(query, results, addIfValid) {
   }
 }
 
+//Fügt eine Stadt zur Homepage-Liste des angemeldeten Nutzers hinzu.
 
 app.post('/add', async (req, res) => {
   const { id, token } = req.body;
@@ -283,6 +354,8 @@ app.post('/add', async (req, res) => {
 
   return res.status(200).json({});
 });
+
+// Holt die gespeicherte Stadtliste (homepage) des Nutzers und startet ggf. notwendige Collector-Prozesse.
 
 app.post('/getlist', async (req, res) => {
   const { token } = req.body;
@@ -308,6 +381,8 @@ app.post('/getlist', async (req, res) => {
   return res.status(200).json(list);
 });
 
+// Führt einen Login mit E-Mail und Passwort durch und gibt ein Token zurück.
+
 app.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
@@ -322,6 +397,8 @@ app.post('/login', async (req, res) => {
     return res.status(404).json({ error: 'User not found or incorrect credentials' });
   }
 });
+
+// Registriert einen neuen Nutzer und gibt anschließend ein Login-Token zurück.
 
 app.post('/register', async (req, res) => {
   const { username, email, password } = req.body;
@@ -346,6 +423,8 @@ app.post('/register', async (req, res) => {
   }
 });
 
+// Holt aktuelle Wetterdaten für eine bestimmte Stadt und startet ggf. einen Collector.
+
 app.post('/search', async (req, res) => {
   let { id } = req.body;
   if (!id) {
@@ -367,6 +446,8 @@ app.post('/search', async (req, res) => {
   });
 });
 
+//Aktualisiert die Homepage- und Favoritenliste des Nutzers mit den übermittelten Städten.
+
 app.post('/update', async (req, res) => {
   const { token, cities } = req.body;
 
@@ -386,42 +467,9 @@ app.post('/update', async (req, res) => {
   res.sendStatus(200);
 });
 
-// ----------- Collector Management (ohne standortId) -----------
 
-async function startCollector(id) {
-  if (!id) throw new Error('city benötigt!');
-  if (collectors[id]) {
-    collectors[id].userCount += 1;
-    return false; // Collector läuft bei anderem Nutzer
-  }
 
-  const proc = spawn('node', ['../collector-service/src/collector.js', id], {
-    env: { ...process.env },
-    stdio: 'inherit'
-  });
-  collectors[id] = { proc, userCount: 1, ttl: 2 };
-  console.log(`Collector für ${id} gestartet (PID: ${proc.pid})`);
-
-  return true;
-
-}
-
-function stopCollector(city) {
-  const entry = collectors[city];
-  if (!entry) return false;
-
-  if (entry.userCount === 1) {
-    entry.proc.kill('SIGTERM');
-    delete collectors[city];
-    console.log(`Collector für ${city} gestoppt.`);
-  } else {
-    collectors[city].userCount -= 1;
-  }
-
-  return true;
-}
-
-// Hier wird immer ein neuer eintrag angelegt, um ein historie zu erstellen 
+// Fügt Wetterdaten für eine Stadt hinzu oder aktualisiert sie (Collector-seitig aufgerufen). 
 app.post('/cities', async (req, res) => {
 
   const { cityId, temperature, description, city } = req.body;
@@ -466,6 +514,8 @@ app.post('/cities', async (req, res) => {
 
 
 // ----------- Main Start (Admin Login) -----------
+
+// Führt die Hauptlogik zum Starten des Servers und Admin-Login aus.
 
 async function main() {
   // Admin-Login beim Serverstart
