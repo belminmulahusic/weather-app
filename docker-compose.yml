@@ -1,0 +1,31 @@
+services:
+  pocketbase:
+    build: ./pocketbase
+    container_name: pocketbase-app
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./pocketbase/pb_data:/pb/pb_data
+
+
+  backend:
+    build: ./backend
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - pocketbase
+
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - PORT=5173
+    depends_on:
+      - backend
+
+volumes:
+  pb_data:
